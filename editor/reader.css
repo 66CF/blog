@@ -68,7 +68,7 @@
 #account button {
   display:flex;
   align-items:center;
-  gap:0.45em;
+  gap:0.85em;
   max-width:100%;
   border:0;
   background:transparent;
@@ -79,3 +79,5 @@
 #account button:hover {background:var(--border-color)}
 #account svg {flex:none}
 #account span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#account a svg {color:#fff}
+:root:not(.dark-mode) #account a svg {filter:drop-shadow(0 0 1px #222)}
