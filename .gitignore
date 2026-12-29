@@ -3,3 +3,5 @@ _site/
 .vercel/
 .env*
 .DS_Store
+.local-preview/
+_local/

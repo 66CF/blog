@@ -1,0 +1,62 @@
+/* Reuse the site's palette for the official toolbar and its portal menus. */
+body :is(.mdxeditor, .mdxeditor-popup-container) {
+  --font-body: Consolas, 'Courier New', monospace;
+  --font-mono: var(--font-body);
+  --basePageBg: var(--bg-color);
+  --baseBase: var(--bg-color);
+  --baseBgSubtle: var(--bg-color);
+  --baseBg: var(--border-color);
+  --baseLine: var(--border-color);
+  --baseBorder: color-mix(in srgb,var(--text-color) 26%,var(--bg-color));
+  --baseBorderHover: var(--accent-color);
+  --baseText: var(--text-color);
+  --baseTextContrast: var(--text-color);
+  --baseBgHover: color-mix(in srgb,var(--accent-color) 16%,var(--bg-color));
+  --baseBgActive: color-mix(in srgb,var(--accent-color) 26%,var(--bg-color));
+  --accentBase: var(--bg-color);
+  --accentBgSubtle: var(--border-color);
+  --accentBg: var(--baseBgHover);
+  --accentBgHover: var(--baseBgActive);
+  --accentBgActive: var(--baseBgActive);
+  --accentLine: var(--baseBorder);
+  --accentBorder: var(--accent-color);
+  --accentBorderHover: var(--text-color);
+  --accentSolid: var(--accent-color);
+  --accentSolidHover: var(--dark-color);
+  --accentText: var(--accent-color);
+  --accentTextContrast: var(--text-color);
+}
+.editor-actions,.post-fields {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+  margin-bottom:15px;
+}
+.post-fields label {flex:1 1 180px}
+.editor-actions button,#account button {
+  border:none;
+  background:transparent;
+  color:var(--accent-color);
+  font:inherit;
+  cursor:pointer;
+}
+.editor-actions button {text-decoration:underline}
+#account button:hover {background:var(--border-color)}
+.mdxeditor .content-text[contenteditable] {
+  font:14px/1.6 var(--font-body);
+  min-height:55vh;
+  padding:20px 0;
+}
+.mdxeditor .cm-editor, .mdxeditor .cm-editor .cm-gutters {
+  background:var(--bg-color);
+  color:var(--text-color);
+  font-family:var(--font-mono);
+}
+.mdxeditor .cm-editor .cm-content {caret-color:var(--text-color)}
+.mdxeditor .cm-editor .cm-cursor {border-left-color:var(--text-color)}
+.mdxeditor .cm-editor .cm-activeLineGutter {
+  background:var(--border-color);
+  color:var(--text-color);
+}
+.mdxeditor .cm-editor .cm-line span {color:inherit}

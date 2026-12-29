@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }}</title>
+<link rel="stylesheet" href="/preview/css/style.css">
+<style>
+.dark-mode-btn {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: Consolas;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.dark-mode-btn:hover {
+    background-color: var(--accent-color);
+    color: var(--bg-color);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.dark-mode-btn:active {
+    transform: translateY(0);
+}
+
+/* Show/hide text based on mode */
+:root .dark-mode-text {
+    display: none;
+}
+
+:root.dark-mode .light-mode-text {
+    display: none;
+}
+
+:root.dark-mode .dark-mode-text {
+    display: inline;
+}
+</style>
+<link rel="stylesheet" href="/reader.css">
+{% if editor %}<link rel="stylesheet" href="/app.css">{% endif %}
+</head>
+<body>
+<div class="container">
+  <div class="sidebar">
+    <nav class="nav-container">
+      <ul class="nav-links">
+        <li class="nav-item"><a class="nav-link" href="/">home</a></li>
+        <li class="nav-item"><a class="nav-link" href="/?blog">blog</a></li>
+        <li class="nav-item"><a class="nav-link" href="https://github.com/66CF">about</a></li>
+        <li class="nav-item"><a class="nav-link" href="/#links">links</a></li>
+        <li class="nav-item" style="margin-top:50px;"><a class="nav-link" href="https://github.com/66CF?tab=repositories">projects</a></li>
+        <li class="nav-item" id="account"></li>
+      </ul>
+      <button class="dark-mode-btn" id="dark-mode-toggle"><span class="light-mode-text">dark</span><span class="dark-mode-text">light</span></button>
+    </nav>
+  </div>
+  <div class="content-container">
+    <main class="main-content" id="root"></main>
+  </div>
+  <div style="margin-left:100px; display: flex; align-items: flex-start; flex-direction: column; gap: 0px;  position: absolute; right:40px; top:40px;">
+    <h1 class="blog-title" style="position: absolute; top:-20px; right:20px;">now listening</h1>
+    <audio controls title="Choose a local audio file"></audio>
+    <input type="file" accept="audio/*" hidden>
+    <div class="music-banner"><div class="scrolling-text"><span class="song-title">choose a local track</span><span class="separator">•</span><span class="album-name">qty's blog</span></div></div>
+  </div>
+  <a class="no-format-link" href="/"><h1 class="blog-title"><pre>
+         __       _          ‧͙
+  ____ _/ /___  _( )_____
+ / __ `/ __/ / / /// ___/  ⁺
+/ /_/ / /_/ /_/ / (__  ) 
+\__, /\__/\__, / /____/  
+  /_/    /____/          
+    __    __           
+   / /_  / /___  ____ _      ༓  ⁺‧͙
+  / __ \/ / __ \/ __ `/
+ / /_/ / / /_/ / /_/ /     *
+/_.___/_/\____/\__, /  
+              /____/        ‧
+personal site                 v.1.0
+</pre></h1></a>
+</div>
+<script type="module" src="/{{ entry }}.js"></script>
+</body>
+</html>

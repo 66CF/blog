@@ -1,0 +1,41 @@
+/* Layout constraints for the single document replacing the original iframe. */
+.content-container {height:calc(100dvh - 40px);max-height:none;overflow-wrap:anywhere}
+.content-text pre {overflow:auto}
+.content-text img {max-width:100%}
+.content-text :is(ul,ol,blockquote) {margin-left:2em}
+#comments button {font:inherit;color:var(--accent-color);background:none;border:0;text-decoration:underline;cursor:pointer}
+#comments button:disabled {color:var(--text-color);cursor:default;text-decoration:none}
+#comments textarea {resize:vertical}
+#comments img {vertical-align:middle}
+@media(max-width:1380px) {
+  .container {margin-left:180px;margin-right:320px}
+  .main-content {margin-left:0}
+}
+@media(max-width:1020px) {
+  body {overflow-y:auto}
+  .container {margin:0}
+  .sidebar {position:static;width:auto;padding:0}
+  .nav-container,.nav-links {display:flex;align-items:center;flex-wrap:wrap;margin:0}
+  .nav-item {margin:0!important}
+  .main-content {padding:20px 10px}
+  .content-container {height:auto;overflow:visible}
+  .container>div[style], .container .blog-title {position:static!important;margin:0 auto!important}
+  .container>div[style] {width:300px}
+  .container .blog-title pre {width:max-content;margin:20px auto}
+}
+
+/* Blue palette shared by the site and MDXEditor. */
+:root {
+  --text-color: #427294;
+  --accent-color: #487ba3;
+  --alt-border-color: #80b7df;
+  --dark-color: #345f84;
+  --sky: #72aeda;
+}
+:root.dark-mode {
+  --text-color: #f1efe0;
+  --accent-color: #a3d6fa;
+  --alt-border-color: #628caf;
+  --sky: #a3d6fa;
+}
+.blog-title {color:var(--sky)}

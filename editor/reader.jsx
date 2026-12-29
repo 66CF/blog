@@ -1,14 +1,12 @@
 import React,{useState,useEffect} from 'react'
+import {Panorama} from './panorama.jsx'
 import MarkdownIt from 'markdown-it'
 const md=new MarkdownIt({html:false,linkify:false}).disable('image')
 const loginUrl=slug=>'/api/login?post='+encodeURIComponent(slug||'')
-export async function api(path,data){
-  const response=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
-  if(!response.headers.get('content-type')?.includes('application/json')) throw Error('请在部署站点登录')
-  const result=await response.json()
-  if(!response.ok) throw Object.assign(Error(result.error),{status:response.status})
-  return result
-}
+import {createRoot} from 'react-dom/client'
+import {api,local} from './api.js'
+import {localComments} from './local-comments.js'
+import './reader.css'
 function Markdown({text}){
   return <div dangerouslySetInnerHTML={{__html:md.render(text)}}/>
 }
@@ -21,7 +19,7 @@ function Comments({post,user}){
   const [busy,setBusy]=useState(false)
   const [body,setBody]=useState('')
   const [loading,setLoading]=useState(true)
-  const call=params=>api('comments',{slug:post.slug,...params})
+  const call=params=>local?localComments(post.slug,params):api('comments',{slug:post.slug,...params})
   async function load(cursor){
     setLoading(true)
     try{
@@ -31,9 +29,9 @@ function Comments({post,user}){
     }catch(e){setError(e.message)}
     finally{setLoading(false)}
   }
-  useEffect(()=>{if(post.discussion)load()},[])
+  useEffect(()=>{if(local||post.discussion)load()},[])
   async function send(action,id){
-    if(busy|| (action==='delete'&&!confirm('永久删除这条 GitHub 评论？')))return
+    if(busy|| (action==='delete'&&!confirm('删除这条评论？')))return
     setBusy(true);setError('')
     try{
       await call({action,id,body:action==='comment'?body:undefined})
@@ -47,24 +45,24 @@ function Comments({post,user}){
     const name=c.author?.login||'ghost'
     const likes=c.reactions
     return <>
-      {c.author&&<img src={c.author.avatarUrl} alt="" width="20" height="20" loading="lazy"/>} <b>@{name}</b> · <a href={c.url}>{new Date(c.createdAt).toLocaleString()}</a>
+      {c.author?.avatarUrl&&<img src={c.author.avatarUrl} alt="" width="20" height="20" loading="lazy"/>} <b>@{name}</b> · <time>{new Date(c.createdAt).toLocaleString()}</time>
       <Markdown text={c.body}/>
       {user?<><button disabled={busy} onClick={()=>send(likes.viewerHasReacted?'unlike':'like',c.id)}>{likes.viewerHasReacted?'取消赞':'赞'} {likes.totalCount}</button>{' '}
       <button onClick={()=>{setReply({id:c.id,name});document.querySelector('#comment').focus()}}>回复</button>{' '}
       {user.owner&&<button disabled={busy} onClick={()=>send('delete',c.id)}>删除</button>}</>:<span>赞 {likes.totalCount}</span>}
     </>
   }
-  if(!post.discussion)return null
-  return <section id="comments">
-    <h3>评论</h3>
+  if(!post.discussion&&!local)return null
+  return <section id="comments" className="sitelog-container">
+    <div className="sitelog-header"><div className="window-title">COMMENTS</div></div><br/>
     {user?<form onSubmit={e=>{e.preventDefault();send('comment',reply?.id)}}>
       {reply&&<p>回复 @{reply.name} <button type="button" onClick={()=>setReply(null)}>取消回复</button></p>}
-      <textarea id="comment" aria-label="评论" maxLength={8000} required rows="4" value={body} onChange={e=>setBody(e.target.value)} placeholder="写下评论，支持 Markdown"/>
-      <button disabled={busy||!body.trim()}>发表评论</button> <small>将以 @{user.login} 的身份公开到 GitHub Discussions</small>
-    </form>:<p>使用页面顶部的 GitHub 登录后即可评论。</p>}
+      <textarea className="search-input" id="comment" aria-label="评论" maxLength={8000} required rows="4" value={body} onChange={e=>setBody(e.target.value)} placeholder="写下评论，支持 Markdown"/>
+      <button disabled={busy||!body.trim()}>发表评论</button> <small>{local?'仅保存在本机':'将以 @'+user.login+' 的身份公开到 GitHub Discussions'}</small>
+    </form>:<p>使用导航里的 GitHub 登录后即可评论。</p>}
     {error&&<p role="alert">{error} <button onClick={()=>{setError('');load()}}>重新加载</button></p>}
-    {items.map(c=><article key={c.id}>{entry(c)}
-      {c.replies.map(r=><blockquote key={r.id}>{entry(r)}</blockquote>)}
+    {items.map(c=><article className="log-entry" key={c.id}>{entry(c)}
+      {c.replies.map(r=><blockquote className="log-entry" key={r.id}>{entry(r)}</blockquote>)}
       {c.total>c.replies.length&&<a href={page.url}>在 GitHub 查看全部回复</a>}
     </article>)}
     {loading?<p>正在读取评论…</p>:!error&&!items.length&&<p>暂无评论</p>}
@@ -73,19 +71,93 @@ function Comments({post,user}){
   </section>
 }
 
-export function Reader({posts,user,slug,notice}){
-  const post=slug?posts.find(p=>p.slug===slug):posts[0]
+const params=new URLSearchParams(location.search)
+const slug=params.get('post')
+const editUrl=id=>'/editor/?edit='+id
+
+function Account({user,post}){
+  if(local)return <a className="nav-link" href={editUrl(post?.slug||'baichuan')}>editor</a>
+  if(!user)return <a className="nav-link" href={loginUrl(slug)}>GitHub 登录</a>
   return <>
-    <header><a href="/"><strong>QTY<span>.</span></strong></a>
-      <small>{user?.login}</small>
-      {user?.owner&&<><a href="/?new">写文章</a>{post&&<a href={'/?edit='+post.slug}>编辑</a>}</>}
-      {user?<button className="plain" onClick={async()=>{await api('logout',{});location.reload()}}>退出</button>:<a className="export" href={loginUrl(post?.slug)}>GitHub 登录</a>}
-    </header>
-    <main className="reader">
-      {notice&&<p role="status">{notice}</p>}
-      {posts.length>1&&<nav>{posts.map(p=><p key={p.slug}><a href={'/?post='+p.slug}>{p.date} · {p.title}</a></p>)}</nav>}
-      {post?<><article><h1>{post.title}</h1><small>{post.date}</small><Markdown text={post.body}/></article>
-        <Comments key={post.slug} post={post} user={user}/></>:<p>{slug?'未找到文章，可能仍在部署。':'暂无文章'}</p>}
-    </main>
+    {user.owner&&<a className="nav-link" href="/editor/?new">写文章</a>}
+    {user.owner&&post&&<a className="nav-link" href={editUrl(post.slug)}>编辑</a>}
+    <a className="nav-link" href="/" onClick={async e=>{
+      e.preventDefault();await api('logout',{});location.reload()
+    }}>{user.login} · 退出</a>
   </>
 }
+function PostList({posts}){
+  return <div className="log-entry">{posts.map(p=>{
+    const [y,m,d]=String(p.date).split('-')
+    return <React.Fragment key={p.slug}>
+      <div className="log-date">{m}.{d}.{y.slice(-2)}</div>
+      <div className="log-text">- <a href={'/?post='+p.slug}>{p.title}</a></div>
+    </React.Fragment>
+  })}</div>
+}
+function Column({id,title,children}){
+  return <div className="column" id={id}>
+    <div className="sitelog-container">
+      <div className="sitelog-header"><div className="window-title">{title}</div></div>
+      <div className="scrollable-content">{children}</div>
+    </div>
+  </div>
+}
+function Home({posts}){
+  return <>
+    <h1>welcome, wanderer</h1>
+    <p style={{marginTop:10,marginBottom:20}}>I'm qty. This is where I keep my notes on code, the occasional poem, and photographs of places I want to remember.</p>
+    <div style={{textAlign:'center'}}><img src="https://harrisonsplace.neocities.org/images/rain.gif" alt="rain" referrerPolicy="no-referrer" style={{width:'70%',aspectRatio:'540/304',filter:'hue-rotate(48deg) saturate(0.7) brightness(2)'}}/></div>
+    <div className="dual-columns">
+      <Column id="posts" title="SITE LOG"><PostList posts={posts}/></Column>
+      <Column id="links" title="LINKS">
+        <div className="log-text">
+          <li><a href="https://github.com/66CF">github</a></li>
+          <li><a href="https://space.bilibili.com/621504283">bilibili</a></li>
+          <li><a href="https://harrisonsplace.neocities.org/">harrison's place</a></li>
+        </div>
+      </Column>
+    </div>
+    <div className="blog-title-cat" style={{fontSize:7,fontWeight:'bold',fontFamily:'Courier New, Courier, monospace',marginTop:-60}}>
+      <pre>{'\n'.repeat(8)+String.raw`                        /\_/\
+                       ( o.o )
+                        > ^ <`}</pre>
+    </div>
+  </>
+}
+function Article({post,user}){
+  if(!post)return <p>未找到文章。<a href="/?blog">返回目录</a></p>
+  const body=post.body.replace(/^## 《(.+)》$/m,(line,title)=>title===post.title?'':line)
+  return <>
+    <article>
+      <h1>{post.title}</h1>
+      <div className="log-date">{post.date}</div>
+      {body.split(/^<div data-pannellum="(\/[\w/-]+\.jpe?g)"><\/div>\s*$/gim).map((part,i)=>
+        i%2 ? <Panorama key={part+i} src={part}/> : <Markdown key={i} text={part}/>
+      )}
+    </article>
+    <Comments post={post} user={user}/>
+  </>
+}
+function Reader({posts}){
+  const [user,setUser]=useState(local?{owner:true,login:'qty'}:null)
+  const post=posts.find(p=>p.slug===slug)
+  useEffect(()=>{
+    if(!local)api('session').then(setUser).catch(()=>setUser(null))
+    if(location.hash==='#links')document.getElementById('links')?.scrollIntoView()
+    if(post)document.title=post.title+" · qty's blog"
+  },[])
+  return <>
+    {createPortal(<Account user={user} post={post}/>,document.querySelector('#account'))}
+    <div className="content-section"><div className="content-text">
+      {params.has('removed')&&user?.owner&&!local&&<p>删除已提交，等待部署。</p>}
+      {slug?<Article post={post} user={user}/>:params.has('blog')?<><h1>blog</h1><PostList posts={posts}/></>:<Home posts={posts}/>}
+    </div></div>
+  </>
+}
+import {createPortal} from 'react-dom'
+import './site.js'
+const root=createRoot(document.getElementById('root'))
+if(params.has('edit')||params.has('new'))location.replace('/editor/'+location.search)
+else fetch('/posts.json').then(r=>r.json()).then(posts=>root.render(<Reader posts={posts}/>))
+  .catch(()=>root.render(<p>暂时无法加载文章，请刷新重试。</p>))
