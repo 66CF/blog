@@ -14,4 +14,4 @@ Node.js 24，运行 npm ci，再运行 npm run dev。运行 node --test 检查�
 
 ## 部署
 
-站点 https://blog-eleventy-eight.vercel.app 使用 /api/callback 作为授权回调。Vercel 生产环境需要 GH_CLIENT_ID、GH_CLIENT_SECRET、SESSION_KEY（32 字节随机值的十六进制表示）与 GH_APP_PEM。私钥只用于签发仓库限定的访客只读令牌。切勿向预览部署提供生产凭据。更换账号或仓库时需同步修改服务端的安装、账号和仓库标识。
+站点 https://www.qty.lat 使用 /api/callback 作为授权回调。Vercel 生产环境需要 GH_CLIENT_ID、GH_CLIENT_SECRET、SESSION_KEY（32 字节随机值的十六进制表示）与 GH_APP_PEM。私钥只用于签发仓库限定的访客只读令牌。切勿向预览部署提供生产凭据。更换账号或仓库时需同步修改服务端的安装、账号和仓库标识。

@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 test('OAuth, owner guard, version check and Markdown write',async t=>{
   Object.assign(process.env,{GH_CLIENT_ID:'client',GH_CLIENT_SECRET:'test',SESSION_KEY:randomBytes(32).toString('hex')})
   const {endpoint}=await import('../server/github.js')
-  const origin='https://blog-eleventy-eight.vercel.app'
+  const origin='https://www.qty.lat'
   const cookies={}
   async function call(action,body,query={}){
     const res={code:200,setHeader(){},appendHeader(_,header){
@@ -38,7 +38,9 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   })
   assert.equal((await call('commit',{})).code,401)
   assert.equal((await call('callback',null,{})).code,400)
-  const state=new URL((await call('login')).url).searchParams.get('state')
+  const params=new URL((await call('login')).url).searchParams
+  assert.equal(params.get('redirect_uri'),origin+'/api/callback')
+  const state=params.get('state')
   assert.equal((await call('callback',null,{code:'abc',state})).code,302)
   assert.equal((await call('session',null,{edit:'1'})).data.markdown,md)
   id=1

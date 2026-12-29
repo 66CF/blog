@@ -1,7 +1,7 @@
 import { EncryptJWT, jwtDecrypt } from 'jose'
 import { randomBytes, createHash } from 'node:crypto'
 
-const origin = 'https://blog-eleventy-eight.vercel.app'
+const origin = 'https://www.qty.lat'
 const callback = origin + '/api/callback'
 import {fail,createThread,discussion,guestToken} from './discussions.js'
 import {parse,serialize,slugPattern} from './posts.js'

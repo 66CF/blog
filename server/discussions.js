@@ -43,7 +43,7 @@ export async function createThread(token,slug,title){
   const result=await graphql(token,`mutation($input:CreateDiscussionInput!){
     createDiscussion(input:$input){discussion{number}}
   }`,{input:{repositoryId:repoId,categoryId:category.id,title,
-    body:'[阅读文章](https://blog-eleventy-eight.vercel.app/?post='+slug+')'}})
+    body:'[阅读文章](https://www.qty.lat/?post='+slug+')'}})
   return result.createDiscussion.discussion.number
 }
 
