@@ -8,15 +8,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/66CF/blog-eleventy.git"
+    "url": "git+https://github.com/66CF/blog.git"
   },
   "keywords": [],
   "author": "",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/66CF/blog-eleventy/issues"
+    "url": "https://github.com/66CF/blog/issues"
   },
-  "homepage": "https://github.com/66CF/blog-eleventy#readme",
+  "homepage": "https://github.com/66CF/blog#readme",
   "private": true,
   "dependencies": {
     "@11ty/eleventy": "^3.2.0",

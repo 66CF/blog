@@ -61,7 +61,7 @@ function App({session,notice,committed}){
   const [error,setError]=useState(notice)
   async function commit(){
     const body=editor.current.getMarkdown()
-    if(!window.confirm('将当前正文提交到 66CF/blog-eleventy 的 main 分支并触发部署？'))return
+    if(!window.confirm('将当前正文提交到 66CF/blog 的 main 分支并触发部署？'))return
     setBusy(true)
     try{
       const result=await api('commit',{body,sha:session.sha})

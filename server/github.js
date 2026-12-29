@@ -3,7 +3,7 @@ import { randomBytes, createHash } from 'node:crypto'
 
 const origin = 'https://blog-eleventy-eight.vercel.app'
 const callback = origin + '/api/callback'
-const file = '/repos/66CF/blog-eleventy/contents/editor/baichuan.md'
+const file = '/repos/66CF/blog/contents/editor/baichuan.md'
 const { GH_CLIENT_ID, GH_CLIENT_SECRET, SESSION_KEY } = process.env
 const key = Buffer.from(SESSION_KEY || '', 'hex')
 const random = () => randomBytes(32).toString('base64url')
