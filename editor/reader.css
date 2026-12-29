@@ -64,3 +64,18 @@
   from {clip-path:circle(0% at var(--theme-center))}
   to {clip-path:circle(142% at var(--theme-center))}
 }
+
+#account button {
+  display:flex;
+  align-items:center;
+  gap:0.45em;
+  max-width:100%;
+  border:0;
+  background:transparent;
+  color:var(--accent-color);
+  font:inherit;
+  cursor:pointer;
+}
+#account button:hover {background:var(--border-color)}
+#account svg {flex:none}
+#account span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

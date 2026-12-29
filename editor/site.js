@@ -37,8 +37,8 @@ const toggleRoot=createRoot(document.querySelector('#theme-switch'))
 function applyTheme(dark){
   document.documentElement.classList.toggle('dark-mode',dark)
   toggleRoot.render(createElement('button',{
-    id:'dark-mode-toggle',type:'button',title:dark?'切换到浅色模式':'切换到深色模式',
-    'aria-label':'深色模式','aria-pressed':dark,onClick:toggleTheme
+    id:'dark-mode-toggle',type:'button',title:dark?'Switch to light mode':'Switch to dark mode',
+    'aria-label':'Dark mode','aria-pressed':dark,onClick:toggleTheme
   },createElement(dark?Sun:Moon,{'aria-hidden':true})))
 }
 applyTheme(localStorage.getItem('qty-theme')!=='light')

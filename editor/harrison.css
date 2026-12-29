@@ -34,7 +34,7 @@ body :is(.mdxeditor, .mdxeditor-popup-container) {
   margin-bottom:15px;
 }
 .post-fields label {flex:1 1 180px}
-.editor-actions button,#account button {
+.editor-actions button {
   border:none;
   background:transparent;
   color:var(--accent-color);
@@ -42,7 +42,6 @@ body :is(.mdxeditor, .mdxeditor-popup-container) {
   cursor:pointer;
 }
 .editor-actions button {text-decoration:underline}
-#account button:hover {background:var(--border-color)}
 .mdxeditor .content-text[contenteditable] {
   font:14px/1.6 var(--font-body);
   min-height:55vh;

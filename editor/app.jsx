@@ -1,3 +1,4 @@
+import {AccountButton} from './account.jsx'
 import React, {useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MDXEditor, toolbarPlugin, headingsPlugin, listsPlugin, quotePlugin, thematicBreakPlugin,
@@ -82,9 +83,9 @@ function App({session,notice,committed}){
   }
   return <>
     {createPortal(<>
-      <a className="nav-link" href={session.slug?'/?post='+session.slug:'/'}>← 返回</a>
-      {!creating&&<a className="nav-link" href="/editor/?new">新文章</a>}
-      {!local&&<button className="nav-link" onClick={logout} disabled={busy}>{session.login} · 退出</button>}
+      <a className="nav-link" href={session.slug?'/?post='+session.slug:'/'}>← back</a>
+      {!creating&&<a className="nav-link" href="/editor/?new">new post</a>}
+      {!local&&<AccountButton login={session.login} onClick={logout} disabled={busy}/>}
     </>,document.querySelector('#account'))}
     <header className="editor-actions">
       <span className="window-title" role="status">{status}</span>
