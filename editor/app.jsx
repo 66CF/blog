@@ -1,15 +1,78 @@
 import {AccountButton} from './account.jsx'
-import React, {useRef, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MDXEditor, toolbarPlugin, headingsPlugin, listsPlugin, quotePlugin, thematicBreakPlugin,
   markdownShortcutPlugin, diffSourcePlugin, linkPlugin, linkDialogPlugin,
-  KitchenSinkToolbar, tablePlugin, imagePlugin, codeBlockPlugin, codeMirrorPlugin,
-  directivesPlugin, AdmonitionDirectiveDescriptor, frontmatterPlugin} from '@mdxeditor/editor'
+  $createImageNode, viewMode$, activeEditor$, editorInFocus$,
+  DiffSourceToggleWrapper, ChangeCodeMirrorLanguage, UndoRedo, Separator,
+  BoldItalicUnderlineToggles, CodeToggle, HighlightToggle, StrikeThroughSupSubToggles,
+  ListsToggle, BlockTypeSelect, CreateLink, InsertImage, InsertTable, InsertThematicBreak,
+  InsertCodeBlock, InsertAdmonition, ChangeAdmonitionType, $isDirectiveNode, ADMONITION_TYPES,
+  tablePlugin, imagePlugin, codeBlockPlugin, codeMirrorPlugin,
+  directivesPlugin, AdmonitionDirectiveDescriptor} from '@mdxeditor/editor'
 import '@mdxeditor/editor/style.css'
 import './harrison.css'
 import './site.js'
 import {createPortal} from 'react-dom'
 import {local,api} from './api.js'
+import {useCellValue,useCellValues} from '@mdxeditor/gurx'
+import {$getSelection,$isRangeSelection,$isTextNode,HISTORY_PUSH_TAG} from 'lexical'
+import {EmoticonSuggestions} from './emoticons.jsx'
+import {emoticonMatch} from './emoticons.js'
+import {stripEmptyFrontmatter} from './post-body.js'
+
+function EditorEmoticons(){
+  const [mode,editor]=useCellValues(viewMode$,activeEditor$)
+  const [match,setMatch]=useState(null)
+  useEffect(()=>{
+    setMatch(null)
+    if(!editor||mode!=='rich-text')return
+    return editor.registerUpdateListener(({editorState,dirtyLeaves,dirtyElements})=>{
+      if(!dirtyLeaves.size&&!dirtyElements.size)return
+      const field=editor.getRootElement()
+      if(field!==document.activeElement||editor.isComposing())return setMatch(null)
+      setMatch(editorState.read(()=>{
+        const selection=$getSelection()
+        if(!$isRangeSelection(selection)||!selection.isCollapsed()||selection.hasFormat('code'))return null
+        const node=selection.anchor.getNode()
+        if(!$isTextNode(node)||node.getParent()?.getType()==='link')return null
+        const result=emoticonMatch(node.getTextContent(),selection.anchor.offset)
+        return result&&{...result,key:node.getKey(),field}
+      }))
+    })
+  },[editor,mode])
+
+  function pick({src,altText}){
+    setMatch(null)
+    editor.update(()=>{
+      const selection=$getSelection()
+      if(!$isRangeSelection(selection)||!selection.isCollapsed()||
+        selection.anchor.key!==match.key||selection.anchor.offset!==match.end)return
+      const node=selection.anchor.getNode()
+      selection.setTextNodeRange(node,match.start,node,match.end)
+      selection.insertNodes([$createImageNode({src,altText})])
+    },{tag:HISTORY_PUSH_TAG})
+  }
+  return match&&<EmoticonSuggestions field={match.field} match={match} onPick={pick} onClose={()=>setMatch(null)}/>
+}
+
+// The server owns the YAML header. Only expose tools for editing the body.
+function BodyToolbar(){
+  const focus=useCellValue(editorInFocus$)
+  const node=focus?.rootNode
+  const admonition=$isDirectiveNode(node)&&ADMONITION_TYPES.includes(node.getMdastNode().name)
+  return <DiffSourceToggleWrapper>
+    {focus?.editorType==='codeblock'?<ChangeCodeMirrorLanguage/>:<>
+      <UndoRedo/><Separator/>
+      <BoldItalicUnderlineToggles/><CodeToggle/><HighlightToggle/><Separator/>
+      <StrikeThroughSupSubToggles/><Separator/><ListsToggle/><Separator/>
+      {admonition?<ChangeAdmonitionType/>:<BlockTypeSelect/>}
+      <Separator/><CreateLink/><InsertImage/><Separator/>
+      <InsertTable/><InsertThematicBreak/><Separator/><InsertCodeBlock/>
+      {!admonition&&<><Separator/><InsertAdmonition/></>}
+    </>}
+  </DiffSourceToggleWrapper>
+}
 
 function split(sample){
 const meta = sample.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n(?:\r?\n)?/)[0]
@@ -20,18 +83,18 @@ function draft(key,original){
 let initial = original
 try { initial = localStorage.getItem(key) ?? original } catch {}
 
-return initial
+return stripEmptyFrontmatter(initial)
 }
 // Preserve two-space Markdown line breaks in the existing poems.
 const markdownOptions={handlers:{break:()=> '  \n'}}
 const makePlugins = original => [
   headingsPlugin(),listsPlugin(),quotePlugin(),thematicBreakPlugin(),
-  linkPlugin(),linkDialogPlugin(),tablePlugin(),imagePlugin(),frontmatterPlugin(),
+  linkPlugin(),linkDialogPlugin(),tablePlugin(),imagePlugin(),
   codeBlockPlugin({defaultCodeBlockLanguage:'txt'}),
   codeMirrorPlugin({codeBlockLanguages:{txt:'Plain text',js:'JavaScript',ts:'TypeScript',css:'CSS',html:'HTML',python:'Python',bash:'Bash','':'Text'}}),
   directivesPlugin({directiveDescriptors:[AdmonitionDirectiveDescriptor]}),
   markdownShortcutPlugin(),diffSourcePlugin({diffMarkdown:original,readOnlyDiff:true}),
-  toolbarPlugin({toolbarContents:()=> <KitchenSinkToolbar/>})
+  toolbarPlugin({toolbarContents:()=> <><EditorEmoticons/><BodyToolbar/></>})
 ]
 
 function App({session,notice,committed}){
@@ -82,6 +145,7 @@ function App({session,notice,committed}){
     setTimeout(()=>URL.revokeObjectURL(a.href),10000)
   }
   return <>
+    <link rel="stylesheet" href="/fonts/huiwen-mincho/result.css"/>
     {createPortal(<>
       <a className="nav-link" href={session.slug?'/?post='+session.slug:'/'}>← back</a>
       {!creating&&<a className="nav-link" href="/editor/?new">new post</a>}
@@ -99,7 +163,7 @@ function App({session,notice,committed}){
       {session?.url && <p><a href={session.url} target="_blank" rel="noreferrer">已提交到 GitHub ↗</a> · 等待部署</p>}
       {creating&&<p className="post-fields"><label>标题 <input className="search-input" maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label> <label>文章地址 <input className="search-input" placeholder="my-first-post" value={slug} onChange={e=>setSlug(e.target.value)}/></label></p>}
       <div inert={busy}>
-      <MDXEditor toMarkdownOptions={markdownOptions} contentEditableClassName="content-text" ref={editor} markdown={initial} onChange={save} plugins={plugins}/>
+      <MDXEditor toMarkdownOptions={markdownOptions} contentEditableClassName="content-text post-content" ref={editor} markdown={initial} onChange={save} plugins={plugins}/>
     </div>
   </>
 }

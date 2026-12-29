@@ -2,6 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
+import {stripEmptyFrontmatter} from '../editor/post-body.js'
+import {parse} from '../server/posts.js'
+
+const placeholder='---\n"": ""\n---\n\n'
+
+test('remove only the empty MDXEditor header at the start of a draft',()=>{
+  assert.equal(stripEmptyFrontmatter(placeholder+'正文'),'正文')
+  assert.equal(stripEmptyFrontmatter(placeholder.trim().replaceAll('\n','\r\n')),'')
+  for(const body of ['---\n\n正文','---\ntitle: 示例\n---\n正文','正文\n\n'+placeholder,'```yaml\n'+placeholder+'```']){
+    assert.equal(stripEmptyFrontmatter(body),body)
+  }
+})
 
 test('OAuth, owner guard, version check and Markdown write',async t=>{
   Object.assign(process.env,{GH_CLIENT_ID:'client',GH_CLIENT_SECRET:'test',SESSION_KEY:randomBytes(32).toString('hex')})
@@ -21,9 +33,16 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
     if(url.endsWith('access_token'))return Response.json({access_token:'test'})
     if(url.endsWith('/user'))return Response.json({login:'66CF',id})
+    if(url.endsWith('/new-post.md?ref=main'))return new Response(null,{status:404})
     if(url.endsWith('/graphql')){
       const {query,variables}=JSON.parse(opts.body)
       assert.equal(opts.headers.Authorization,'Bearer test')
+      if(query.includes('discussionCategories')){
+        return Response.json({data:{repository:{discussionCategories:{nodes:[{id:'category',slug:'general'}]}}}})
+      }
+      if(query.includes('createDiscussion')){
+        return Response.json({data:{createDiscussion:{discussion:{number:5}}}})
+      }
       if(query.includes('addDiscussionComment')){
         assert.equal(variables.input.body,'留言')
         return Response.json({data:{addDiscussionComment:{comment:{id:'example'}}}})
@@ -59,6 +78,15 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal((await call('commit',{sha:'current',body:'正文'})).data.sha,'next')
   assert.equal(Buffer.from(sent.content,'base64').toString(),md.split('---\n\n')[0]+'---\n\n正文\n')
   assert.equal(sent.author.email,'72987740+66CF@users.noreply.github.com')
+  const create={action:'create',slug:'new-post',title:'文章'}
+  assert.equal((await call('commit',{...create,body:placeholder})).code,400)
+  assert.equal((await call('commit',{...create,body:placeholder+'新正文'})).code,200)
+  const created=parse(Buffer.from(sent.content,'base64').toString())
+  assert.equal(created.body,'新正文')
+  assert.equal(created.meta.title,'文章')
+  assert.equal(created.meta.discussion,5)
+  assert.equal((await call('commit',{action:'update',sha:'current',body:placeholder+'更新正文'})).code,200)
+  assert.equal(Buffer.from(sent.content,'base64').toString(),parse(md).header+'更新正文\n')
   await call('logout',{})
   assert.equal((await call('comments',{action:'comment',body:'留言'})).code,401)
   assert.equal((await call('session')).code,401)

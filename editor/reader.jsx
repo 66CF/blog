@@ -1,8 +1,9 @@
 import {GitHubIcon,AccountButton} from './account.jsx'
-import React,{useState,useEffect} from 'react'
+import React,{useState,useEffect,useRef} from 'react'
 import {Panorama} from './panorama.jsx'
-import MarkdownIt from 'markdown-it'
-const md=new MarkdownIt({html:false,linkify:false}).disable('image')
+import {md} from './markdown.js'
+import {EmoticonSuggestions} from './emoticons.jsx'
+import {assetRoot,emoticonMatch} from './emoticons.js'
 const loginUrl=slug=>'/api/login?post='+encodeURIComponent(slug||'')
 import {createRoot} from 'react-dom/client'
 import {api,local} from './api.js'
@@ -19,7 +20,33 @@ function Comments({post,user}){
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const [body,setBody]=useState('')
+  const [tooLong,setTooLong]=useState(false)
   const [loading,setLoading]=useState(true)
+  const comment=useRef(null)
+  const [match,setMatch]=useState(null)
+  function updateComment(e){
+    const field=e.currentTarget
+    setBody(field.value)
+    setTooLong(false)
+    setMatch(e.nativeEvent.isComposing||field.selectionStart!==field.selectionEnd?
+      null:emoticonMatch(field.value,field.selectionStart))
+  }
+  function insertEmoticon({src,altText}){
+    const field=comment.current
+    const markup='!['+altText+']('+src+')'
+    setMatch(null)
+    if(field.selectionStart!==match.end||field.selectionEnd!==match.end)return
+    const selected=match.end-match.start
+    if(body.length-selected+markup.length>field.maxLength){
+      setTooLong(true)
+      field.focus()
+      return
+    }
+    setTooLong(false)
+    field.setRangeText(markup,match.start,match.end,'end')
+    setBody(field.value)
+    field.focus()
+  }
   const call=params=>local?localComments(post.slug,params):api('comments',{slug:post.slug,...params})
   async function load(cursor){
     setLoading(true)
@@ -36,7 +63,7 @@ function Comments({post,user}){
     setBusy(true);setError('')
     try{
       await call({action,id,body:action==='comment'?body:undefined})
-      if(action==='comment'){setBody('');setReply(null)}
+      if(action==='comment'){setBody('');setReply(null);setTooLong(false);setMatch(null)}
       await load()
     }catch(e){setError(e.message)}
     finally{setBusy(false)}
@@ -49,7 +76,7 @@ function Comments({post,user}){
       {c.author?.avatarUrl&&<img src={c.author.avatarUrl} alt="" width="20" height="20" loading="lazy"/>} <b>@{name}</b> · <time>{new Date(c.createdAt).toLocaleString()}</time>
       <Markdown text={c.body}/>
       {user?<><button disabled={busy} onClick={()=>send(likes.viewerHasReacted?'unlike':'like',c.id)}>{likes.viewerHasReacted?'取消赞':'赞'} {likes.totalCount}</button>{' '}
-      <button onClick={()=>{setReply({id:c.id,name});document.querySelector('#comment').focus()}}>回复</button>{' '}
+      <button onClick={()=>{setReply({id:c.id,name});comment.current.focus()}}>回复</button>{' '}
       {user.owner&&<button disabled={busy} onClick={()=>send('delete',c.id)}>删除</button>}</>:<span>赞 {likes.totalCount}</span>}
     </>
   }
@@ -58,8 +85,15 @@ function Comments({post,user}){
     <div className="sitelog-header"><div className="window-title">COMMENTS</div></div><br/>
     {user?<form onSubmit={e=>{e.preventDefault();send('comment',reply?.id)}}>
       {reply&&<p>回复 @{reply.name} <button type="button" onClick={()=>setReply(null)}>取消回复</button></p>}
-      <textarea className="search-input" id="comment" aria-label="评论" maxLength={8000} required rows="4" value={body} onChange={e=>setBody(e.target.value)} placeholder="写下评论，支持 Markdown"/>
-      <button disabled={busy||!body.trim()}>发表评论</button> <small>{local?'仅保存在本机':'将以 @'+user.login+' 的身份公开到 GitHub Discussions'}</small>
+      <textarea ref={comment} className="search-input" id="comment" aria-label="评论" maxLength={8000} required rows="4" value={body} onChange={updateComment} onCompositionStart={()=>setMatch(null)} onCompositionEnd={updateComment}
+        placeholder="写下评论，支持 Markdown，输入 : 搜索表情"/>
+      {match&&!busy&&<EmoticonSuggestions field={comment.current} match={match} onPick={insertEmoticon} onClose={()=>setMatch(null)}/>}
+      {tooLong&&<p role="alert">插入表情后将超过 8000 字，请先缩短评论。</p>}
+      {body.includes(assetRoot)&&<div className="comment-preview"><small>预览</small><Markdown text={body}/></div>}
+      <div className="comment-actions">
+        <button disabled={busy||!body.trim()}>发表评论</button>
+        <small>{local?'仅保存在本机':'将以 @'+user.login+' 的身份公开到 GitHub Discussions'}</small>
+      </div>
     </form>:<p>使用导航里的 GitHub 登录后即可评论。</p>}
     {error&&<p role="alert">{error} <button onClick={()=>{setError('');load()}}>重新加载</button></p>}
     {items.map(c=><article className="log-entry" key={c.id}>{entry(c)}
@@ -132,7 +166,8 @@ function Article({post,user}){
   if(!post)return <p>未找到文章。<a href="/?blog">返回目录</a></p>
   const body=post.body.replace(/^## 《(.+)》$/m,(line,title)=>title===post.title?'':line)
   return <>
-    <article>
+    <link rel="stylesheet" href="/fonts/huiwen-mincho/result.css"/>
+    <article className="post-content">
       <h1>{post.title}</h1>
       <div className="log-date">{post.date}</div>
       {body.split(/^<div data-pannellum="(\/[\w/-]+\.jpe?g)"><\/div>\s*$/gim).map((part,i)=>

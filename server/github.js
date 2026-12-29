@@ -5,6 +5,7 @@ const origin = 'https://www.qty.lat'
 const callback = origin + '/api/callback'
 import {fail,createThread,discussion,guestToken} from './discussions.js'
 import {parse,serialize,slugPattern} from './posts.js'
+import {stripEmptyFrontmatter} from '../editor/post-body.js'
 const identity={name:'66CF',email:'72987740+66CF@users.noreply.github.com'}
 const base='/repos/66CF/blog/contents/editor/'
 const { GH_CLIENT_ID, GH_CLIENT_SECRET, SESSION_KEY } = process.env
@@ -85,8 +86,9 @@ export function endpoint(action) {
       const owner=user?.id===72987740
       if(action==='session'&&!req.query?.edit)return res.json({login:user.login,owner})
       if(action!=='comments'&&!owner)fail(403,'仅限博客作者操作')
+      const body=action==='commit'&&typeof input.body==='string'?stripEmptyFrontmatter(input.body):input.body
       if(action==='commit'&&input.action==='create'){
-        const {title,body}=input
+        const {title}=input
         if(typeof title!=='string'||!title.trim()||title.length>160||typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>300000)fail(400,'请检查标题与正文')
         try{await github(token,file+'?ref=main');fail(409,'文章地址已存在')}catch(e){if(e.status!==404)throw e}
         const number=await createThread(token,slug,title.trim())
@@ -99,7 +101,7 @@ export function endpoint(action) {
       const {meta,header}=parse(markdown)
       if(action==='comments')return res.json(await discussion(token,meta.discussion,input,owner))
       if(action==='session')return res.json({login:user.login,owner,markdown,sha:current.sha})
-      const {sha,body}=input
+      const {sha}=input
       if(sha!==current.sha)fail(409,'远端已更新，请导出草稿后刷新核对')
       if(input.action==='delete'){
         const result=await github(token,file,{message:'删除文章 '+slug,branch:'main',sha},'DELETE')
