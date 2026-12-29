@@ -22,3 +22,8 @@ main{max-width:940px;margin:30px auto;padding:0 16px}
 .paper blockquote{border-left:3px solid #b44727;padding-left:15px}
 .cm-editor{min-height:55vh;font-size:15px}
 @media(max-width:720px){header{gap:10px;height:60px}header b{display:none}main{margin:16px auto}.tools{width:100%}.mdxeditor .paper{margin:20px auto}.paper h2{font-size:27px}}
+a{color:#934127;text-decoration:none}
+.plain{background:transparent;border:none;color:#50524b;font-size:14px;padding:4px}
+.hint,main>p{font-size:14px;color:#68685f}
+[role=alert]{color:#a6422a}
+@media(max-width:700px){header{height:auto;min-height:64px;flex-wrap:wrap;padding:10px 3%;gap:8px}header small{order:5;width:100%;text-align:right}.plain,.export{font-size:12px}.export{padding:8px}strong{font-size:20px;margin-right:auto}}
