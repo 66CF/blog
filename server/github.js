@@ -49,6 +49,7 @@ export function endpoint(action) {
         await cookie(res,'writer',{},0)
         return res.json({ok:true})
       }
+      if(['session','commit'].includes(action) && !req.cookies?.['__Host-writer']) fail(401,'请先登录')
       if(!GH_CLIENT_ID || !GH_CLIENT_SECRET || key.length!==32) fail(503,'GitHub 登录尚未配置')
       if(action==='login'){
         const state=random(),verifier=random()
