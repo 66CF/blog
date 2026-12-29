@@ -51,3 +51,16 @@
   font-size:24px;
   cursor:pointer;
 }
+
+:root[data-theme-transition]::view-transition-old(root),
+:root[data-theme-transition]::view-transition-new(root) {
+  animation:none;
+  mix-blend-mode:normal;
+}
+:root[data-theme-transition]::view-transition-new(root) {
+  animation:theme-reveal 400ms ease-in-out both;
+}
+@keyframes theme-reveal {
+  from {clip-path:circle(0% at var(--theme-center))}
+  to {clip-path:circle(142% at var(--theme-center))}
+}
