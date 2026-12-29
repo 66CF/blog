@@ -107,7 +107,7 @@ function Home({posts}){
   return <>
     <h1>welcome, wanderer</h1>
     <p style={{marginTop:10,marginBottom:20}}>I'm qty. This is where I keep my notes on code, the occasional poem, and photographs of places I want to remember.</p>
-    <div style={{textAlign:'center'}}><img src="https://harrisonsplace.neocities.org/images/rain.gif" alt="rain" referrerPolicy="no-referrer" style={{width:'70%',aspectRatio:'540/304',filter:'hue-rotate(48deg) saturate(0.7) brightness(2)'}}/></div>
+    <div style={{textAlign:'center'}}><img src="/assets/rain.gif" alt="rain" referrerPolicy="no-referrer" style={{width:'70%',aspectRatio:'540/304',filter:'hue-rotate(48deg) saturate(0.7) brightness(2)'}}/></div>
     <div className="dual-columns">
       <Column id="posts" title="SITE LOG"><PostList posts={posts}/></Column>
       <Column id="links" title="LINKS">
