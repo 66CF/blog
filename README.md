@@ -1,7 +1,17 @@
-# QTY 写作
+# QTY 的博客
 
-Node 24，运行 npm ci 和 npm run dev。在本地预览中草稿只保存在浏览器中。Eleventy 使用 npm run build 构建到 _site，Vercel 另外部署 api/ 下的函数。
+Eleventy 构建文章，MDXEditor 用于作者写作。读者和作者共用 66CF-blog 的 GitHub OAuth 登录，评论、回复和点赞通过 GitHub Discussions 保存。作者管理权限在服务端按账号 ID 校验。
 
-生产域名 https://blog-eleventy-eight.vercel.app ，私有 GitHub App 回调 /api/callback，仅安装在 66CF/blog，Contents 读写。Vercel 生产变量 GH_CLIENT_ID、GH_CLIENT_SECRET、SESSION_KEY（32 字节随机数的十六进制编码）。更换域名需同步修改回调、server/github.js 与 editor/app.jsx 中的地址。
+## 开发
 
-GitHub 授权后按账号 ID 校验，最长会话 8 小时。提交仅修改 main 的 editor/baichuan.md 正文，保留文件头并检查 SHA。未登录时展示构建时的样稿，可在本机试写。登录后读取仓库最新版本，按文件 SHA 保存独立草稿。冲突时先导出再刷新。
+Node.js 24，运行 npm ci，再运行 npm run dev。运行 node --test 检查权限，npm run build 输出 _site。Eleventy 本地预览不运行 Vercel Functions。请在生产站登录、评论和编辑。
+
+## 写作
+
+登录后点击写文章或编辑。草稿保存在当前浏览器。提交会公开写入 main 并触发部署，请勿提交隐私信息。删除文章会保留历次提交和原有讨论。
+
+文章文件位于 editor 目录，文件名使用小写英文、数字和连字符。YAML 文件头包含 title、date 和 discussion（仓库讨论编号）。网页新建时自动创建 Discussion，本地新增时需要手动关联讨论。
+
+## 部署
+
+站点 https://blog-eleventy-eight.vercel.app 使用 /api/callback 作为授权回调。Vercel 生产环境需要 GH_CLIENT_ID、GH_CLIENT_SECRET、SESSION_KEY（32 字节随机值的十六进制表示）与 GH_APP_PEM。私钥只用于签发仓库限定的访客只读令牌。切勿向预览部署提供生产凭据。更换账号或仓库时需同步修改服务端的安装、账号和仓库标识。

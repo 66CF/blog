@@ -7,19 +7,12 @@ import {MDXEditor, toolbarPlugin, headingsPlugin, listsPlugin, quotePlugin, them
 import {useCellValue, usePublisher} from '@mdxeditor/gurx'
 import '@mdxeditor/editor/style.css'
 import './style.css'
-import sample from './baichuan.md'
+import {Reader,api} from './reader.jsx'
 
 function split(sample){
 const meta = sample.match(/^---\n[\s\S]*?\n---\n\n/)[0]
 const original = sample.slice(meta.length).trimEnd()
 return {meta,original}
-}
-async function api(path,data){
-  const response=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
-  if(!response.headers.get('content-type')?.includes('application/json')) throw Error('请在部署站点登录')
-  const result=await response.json()
-  if(!response.ok) throw Object.assign(Error(result.error),{status:response.status})
-  return result
 }
 function draft(key,original){
 let initial = original
@@ -53,20 +46,33 @@ function translate(key, fallback, data) {
 const markdownOptions = {handlers:{break: () => '  \n'}}
 
 function App({session,notice,committed}){
-  const {original,meta}=split(session?.markdown || sample)
-  const key=session?'qty:baichuan:'+session.sha:'qty:baichuan:demo-v1'
+  const creating=!session.sha
+  const [slug,setSlug]=useState(session.slug||'')
+  const [title,setTitle]=useState('')
+  async function remove(){
+    if(!confirm('从 main 删除这篇文章？Git 历史和讨论会保留。'))return
+    setBusy(true)
+    try {
+      await api('commit',{action:'delete',slug,sha:session.sha})
+      location.href='/?removed='+slug
+    }catch(e){setError(e.message);setBusy(false)}
+  }
+  const {original,meta}=creating?{meta:'',original:''}:split(session.markdown)
+  const key=creating?'qty:new':'qty:'+slug+':'+session.sha
   const [initial]=useState(()=>draft(key,original))
   const [plugins]=useState(()=>makePlugins(original))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(notice)
   async function commit(){
     const body=editor.current.getMarkdown()
-    if(!window.confirm('将当前正文提交到 66CF/blog 的 main 分支并触发部署？'))return
+    if(creating&&(!title.trim()||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)))return setError('请填写标题及文章地址（小写英文、数字、连字符）')
+    if(!window.confirm('将文章公开提交到 66CF/blog 并触发部署？'))return
     setBusy(true)
     try{
-      const result=await api('commit',{body,sha:session.sha})
+      const result=await api('commit',{action:creating?'create':'update',title,slug,body,sha:session.sha})
       try {localStorage.removeItem(key)} catch {}
-      committed({...session,...result,markdown:meta+body.trimEnd()+'\n'})
+      history.replaceState(null,'','/?edit='+slug)
+      committed({...session,slug,...result})
     }catch(e){setError(e.message);setBusy(false)}
   }
   async function logout(){
@@ -82,23 +88,23 @@ function App({session,notice,committed}){
   function download(){
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([meta,editor.current.getMarkdown(),'\n'],{type:'text/markdown'}))
-    a.download='baichuan.md'
+    a.download=(slug||'draft')+'.md'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),10000)
   }
   return <>
-    <header><strong>QTY<span>.</span></strong><b>写作</b>
+    <header><a href="/"><strong>QTY<span>.</span></strong></a><b>写作</b>
       <small role="status">{status}</small>
       <button className="plain" onClick={download}>导出 .md ↓</button>
-      {session ? <>
+      {!creating&&<button className="plain" disabled={busy} onClick={remove}>删除文章</button>}
         <button className="plain" onClick={logout} disabled={busy}>{session.login} · 退出</button>
         <button className="export" disabled={busy} onClick={commit}>{busy?'提交中…':'提交到 GitHub'}</button>
-      </> : <a className="export" href="https://blog-eleventy-eight.vercel.app/api/login">GitHub 登录</a>}
+
     </header>
     <main>
-      {error && <p role="alert">{error} <a href="https://blog-eleventy-eight.vercel.app/api/login">重新登录</a></p>}
+      {error && <p role="alert">{error} <a href="/api/login">重新登录</a></p>}
       {session?.url && <p><a href={session.url} target="_blank" rel="noreferrer">已提交到 GitHub ↗</a> · 等待部署</p>}
-      {!session && !notice && <p className="hint">当前为本地试写，登录后会打开仓库版本。请先导出需要保留的改动。</p>}
+      {creating&&<p><label>标题 <input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label> <label>文章地址 <input placeholder="my-first-post" value={slug} onChange={e=>setSlug(e.target.value)}/></label></p>}
       <div inert={busy}>
       <MDXEditor translation={translate} toMarkdownOptions={markdownOptions} ref={editor} markdown={initial} onChange={save} plugins={plugins}
         contentEditableClassName="paper" placeholder="开始写作…" />
@@ -109,5 +115,24 @@ const root=createRoot(document.querySelector('#root'))
 function render(session,notice=''){
   root.render(<App key={session?.sha || 'local'} session={session} notice={notice} committed={render}/>)
 }
-if(['localhost','127.0.0.1'].includes(location.hostname)) render(null,'本地预览，在线提交请打开部署站点')
-else api('session').then(session=>render(session)).catch(e=>render(null,e.status===401?'':e.message))
+async function start(){
+  const params=new URLSearchParams(location.search)
+  const edit=params.get('edit')
+  const local=['localhost','127.0.0.1'].includes(location.hostname)
+  let user,notice
+  if(!local){
+    try{user=await api('session')}catch(e){if(e.status!==401)notice=e.message}
+  }
+  if(user?.owner){
+    if(params.has('new'))return render(user)
+    if(edit){
+      try{return render({...await api('session?edit=1&post='+encodeURIComponent(edit)),slug:edit})}
+      catch(e){notice=e.message}
+    }
+  }
+  const posts=await fetch('/posts.json').then(r=>r.json())
+  const removed=user?.owner&&params.get('removed')
+  if(removed)notice='删除已提交，等待部署。'
+  root.render(<Reader posts={posts.filter(p=>p.slug!==removed)} user={user} slug={params.get('post')} notice={notice}/>)
+}
+start().catch(()=>root.render(<p role="alert">暂时无法加载文章，请刷新重试。</p>))

@@ -27,3 +27,10 @@ a{color:#934127;text-decoration:none}
 .hint,main>p{font-size:14px;color:#68685f}
 [role=alert]{color:#a6422a}
 @media(max-width:700px){header{height:auto;min-height:64px;flex-wrap:wrap;padding:10px 3%;gap:8px}header small{order:5;width:100%;text-align:right}.plain,.export{font-size:12px}.export{padding:8px}strong{font-size:20px;margin-right:auto}}
+.reader{max-width:720px;line-height:1.8;overflow-wrap:anywhere}
+.reader pre{overflow:auto}
+.reader>article{font:19px/2 'Songti SC',serif}
+.reader section,.reader section article{border-top:1px solid #e6e3dc;margin-top:32px;padding-top:16px}
+.reader textarea{width:100%;font:inherit}
+.reader img{vertical-align:middle}
+.reader button{font-size:14px}

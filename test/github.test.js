@@ -21,6 +21,15 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
     if(url.endsWith('access_token'))return Response.json({access_token:'test'})
     if(url.endsWith('/user'))return Response.json({login:'66CF',id})
+    if(url.endsWith('/graphql')){
+      const {query,variables}=JSON.parse(opts.body)
+      assert.equal(opts.headers.Authorization,'Bearer test')
+      if(query.includes('addDiscussionComment')){
+        assert.equal(variables.input.body,'留言')
+        return Response.json({data:{addDiscussionComment:{comment:{id:'example'}}}})
+      }
+      return Response.json({data:{repository:{discussion:{id:'thread'}},node:{discussion:{id:'other'}}}})
+    }
     if(opts.method==='PUT'){
       sent=JSON.parse(opts.body)
       return Response.json({content:{sha:'next'},commit:{html_url:'test'}})
@@ -31,14 +40,24 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal((await call('callback',null,{})).code,400)
   const state=new URL((await call('login')).url).searchParams.get('state')
   assert.equal((await call('callback',null,{code:'abc',state})).code,302)
-  assert.equal((await call('session')).data.markdown,md)
+  assert.equal((await call('session',null,{edit:'1'})).data.markdown,md)
   id=1
+  assert.equal((await call('session')).data.owner,false)
+  assert.equal((await call('session',null,{edit:'1'})).code,403)
+  assert.equal((await call('comments',{action:'comment',body:'留言'})).code,200)
+  assert.equal((await call('comments',{action:'comment',id:'other',body:'留言'})).code,400)
+  assert.equal((await call('comments',{action:'delete',id:'other'})).code,403)
+  assert.equal((await call('commit',{action:'create'})).code,403)
+  assert.equal((await call('commit',{action:'delete'})).code,403)
+  assert.equal((await call('commit',{slug:'../secret'})).code,400)
   assert.equal((await call('commit',{})).code,403)
   id=72987740
   assert.equal((await call('commit',{sha:'old',body:'正文'})).code,409)
   assert.equal(sent,undefined)
   assert.equal((await call('commit',{sha:'current',body:'正文'})).data.sha,'next')
   assert.equal(Buffer.from(sent.content,'base64').toString(),md.split('---\n\n')[0]+'---\n\n正文\n')
+  assert.equal(sent.author.email,'72987740+66CF@users.noreply.github.com')
   await call('logout',{})
+  assert.equal((await call('comments',{action:'comment',body:'留言'})).code,401)
   assert.equal((await call('session')).code,401)
 })
