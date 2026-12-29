@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+body{margin:0;color:#252720;background:#fcfbf8;font:15px system-ui,sans-serif}
+header,.tools,.modes,.mdxeditor .bar{display:flex;align-items:center}
+header{height:72px;padding:0 5%;border-bottom:1px solid #e8e6df;gap:18px}
+strong{font: bold 26px Georgia;letter-spacing:-1px}
+header span{color:#b44727}
+header b{border-left:1px solid #ddd9d1;padding-left:18px;font-weight:500}
+small{margin-left:auto;color:#696b60}
+button{font:inherit;cursor:pointer}
+.export{background:#252720;color:white;border:none;padding:9px 15px;border-radius:8px;font-size:14px}
+.export:hover{background:#a6422a}
+main{max-width:940px;margin:30px auto;padding:0 16px}
+.mdxeditor .bar{background:white;border:1px solid #e6e3dc;border-radius:12px;box-shadow:0 3px 10px #28240e05;padding:7px;flex-wrap:wrap;gap:6px}
+.tools{gap:5px;overflow:auto}
+.modes{margin-left:auto;background:#f2f1ed;border-radius:7px;padding:3px}
+.modes button{color:#737368;background:none;border:0;border-radius:5px;font-size:13px;padding:5px 12px}
+.modes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #0002;color:#292923}
+.mdxeditor .paper{max-width:680px;margin:48px auto;padding:8px 12px;font:19px/2.1 'Songti SC',serif;color:#292923;min-height:60vh}
+.paper h2{font-size:34px;line-height:1.45;margin:12px 0 26px -0.5em}
+.paper p{margin:0 0 15px}
+.paper em{font:15px system-ui;color:#ac482a;letter-spacing:2px}
+.paper blockquote{border-left:3px solid #b44727;padding-left:15px}
+.cm-editor{min-height:55vh;font-size:15px}
+@media(max-width:720px){header{gap:10px;height:60px}header b{display:none}main{margin:16px auto}.tools{width:100%}.mdxeditor .paper{margin:20px auto}.paper h2{font-size:27px}}

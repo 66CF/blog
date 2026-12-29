@@ -1,0 +1,29 @@
+{
+  "name": "blog",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "eleventy --serve",
+    "build": "eleventy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/66CF/blog-eleventy.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/66CF/blog-eleventy/issues"
+  },
+  "homepage": "https://github.com/66CF/blog-eleventy#readme",
+  "private": true,
+  "dependencies": {
+    "@11ty/eleventy": "^3.2.0",
+    "@mdxeditor/editor": "^5.1.0",
+    "@mdxeditor/gurx": "^1.2.4",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
