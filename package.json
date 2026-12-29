@@ -22,6 +22,7 @@
     "@11ty/eleventy": "^3.2.0",
     "@mdxeditor/editor": "^5.1.0",
     "@mdxeditor/gurx": "^1.2.4",
+    "@theme-toggles/react": "^5.0.5",
     "esbuild": "^0.28.2",
     "jose": "^6.3.1",
     "js-yaml": "^4.3.3",

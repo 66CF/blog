@@ -1,50 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark-mode">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ title }}</title>
 <link rel="stylesheet" href="/preview/css/style.css">
-<style>
-.dark-mode-btn {
-    background-color: var(--bg-color);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-    padding: 10px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 500;
-    font-family: Consolas;
-    transition: all 0.3s ease;
-    position: relative;
-    overflow: hidden;
-}
-
-.dark-mode-btn:hover {
-    background-color: var(--accent-color);
-    color: var(--bg-color);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-}
-
-.dark-mode-btn:active {
-    transform: translateY(0);
-}
-
-/* Show/hide text based on mode */
-:root .dark-mode-text {
-    display: none;
-}
-
-:root.dark-mode .light-mode-text {
-    display: none;
-}
-
-:root.dark-mode .dark-mode-text {
-    display: inline;
-}
-</style>
 <link rel="stylesheet" href="/reader.css">
 {% if editor %}<link rel="stylesheet" href="/app.css">{% endif %}
 </head>
@@ -60,7 +20,7 @@
         <li class="nav-item" style="margin-top:50px;"><a class="nav-link" href="https://github.com/66CF?tab=repositories">projects</a></li>
         <li class="nav-item" id="account"></li>
       </ul>
-      <button class="dark-mode-btn" id="dark-mode-toggle"><span class="light-mode-text">dark</span><span class="dark-mode-text">light</span></button>
+      <div id="theme-switch"></div>
     </nav>
   </div>
   <div class="content-container">
