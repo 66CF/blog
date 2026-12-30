@@ -17,3 +17,9 @@ Node.js 24，运行 npm ci，再运行 npm run dev。运行 node --test 检查�
 ## 部署
 
 站点 https://www.qty.lat 使用 /api/callback 作为授权回调。Vercel 生产环境需要 GH_CLIENT_ID、GH_CLIENT_SECRET、SESSION_KEY（32 字节随机值的十六进制表示）与 GH_APP_PEM。私钥只用于签发仓库限定的访客只读令牌。切勿向预览部署提供生产凭据。更换账号或仓库时需同步修改服务端的安装、账号和仓库标识。
+
+## 独立页面
+
+在 `content/pages/` 添加纯 Markdown 文件，例如 `06-now.md`。数字前缀决定侧边栏顺序，去掉前缀的文件名决定链接文字和路径（`now` 和 `/now/`）。使用小写英文、数字和连字符，避免与现有路径重名。第一个一级标题作为页面标题，省略时使用文件名去掉前缀后的部分。页面无需 Front Matter。作者点击页面标题旁的铅笔即可编辑现有页面，默认打开 Markdown 源码。新建或删除页面仍在仓库中操作。本地预览支持草稿和导出，提交需在生产站登录。
+
+`01-home.md` 对应根路径，写欢迎语和雨景图片。双栏和 ASCII 猫由 `src/_includes/home.liquid` 追加。首页 LINKS 与独立链接页共用 `04-links.md`，SITE LOG 与 `02-blog.md` 共用按日期倒序的文章目录。文章仍由在线编辑器管理，保留原有元数据、评论和 `/?post=文章名` 链接。

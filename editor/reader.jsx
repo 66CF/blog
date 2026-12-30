@@ -1,3 +1,4 @@
+import {Pencil} from 'lucide-react'
 import {GitHubIcon,AccountButton} from './account.jsx'
 import React,{useState,useEffect,useRef} from 'react'
 import {Panorama} from './panorama.jsx'
@@ -108,67 +109,33 @@ function Comments({post,user}){
 
 const params=new URLSearchParams(location.search)
 const slug=params.get('post')
-const editUrl=id=>'/editor/?edit='+id
+function EditLink({href,label}){
+  return <a className="edit-post" href={href} title={label} aria-label={label}>
+    <Pencil size={18} aria-hidden="true"/>
+  </a>
+}
 
-function Account({user,post}){
-  if(local)return <a className="nav-link" href={editUrl(post?.slug||'baichuan')}>editor</a>
+function Account({user}){
   if(!user)return <a className="nav-link" href={loginUrl(slug)} aria-label="Sign in with GitHub" title="Sign in with GitHub">
     <GitHubIcon/>
   </a>
   return <>
     {user.owner&&<a className="nav-link" href="/editor/?new">new post</a>}
-    {user.owner&&post&&<a className="nav-link" href={editUrl(post.slug)}>edit</a>}
-    <AccountButton login={user.login} onClick={async ()=>{
+    {!local&&<AccountButton login={user.login} onClick={async ()=>{
       await api('logout',{});location.reload()
-    }}/>
-  </>
-}
-function PostList({posts}){
-  return <div className="log-entry">{posts.map(p=>{
-    const [y,m,d]=String(p.date).split('-')
-    return <React.Fragment key={p.slug}>
-      <div className="log-date">{m}.{d}.{y.slice(-2)}</div>
-      <div className="log-text">- <a href={'/?post='+p.slug}>{p.title}</a></div>
-    </React.Fragment>
-  })}</div>
-}
-function Column({id,title,children}){
-  return <div className="column" id={id}>
-    <div className="sitelog-container">
-      <div className="sitelog-header"><div className="window-title">{title}</div></div>
-      <div className="scrollable-content">{children}</div>
-    </div>
-  </div>
-}
-function Home({posts}){
-  return <>
-    <h1>welcome, wanderer</h1>
-    <p style={{marginTop:10,marginBottom:20}}>I'm qty. This is where I keep my notes on code, the occasional poem, and photographs of places I want to remember.</p>
-    <div style={{textAlign:'center'}}><img src="/assets/rain.gif" alt="rain" referrerPolicy="no-referrer" style={{width:'70%',aspectRatio:'540/304',filter:'hue-rotate(48deg) saturate(0.7) brightness(2)'}}/></div>
-    <div className="dual-columns">
-      <Column id="posts" title="SITE LOG"><PostList posts={posts}/></Column>
-      <Column id="links" title="LINKS">
-        <div className="log-text">
-          <li><a href="https://github.com/66CF">github</a></li>
-          <li><a href="https://space.bilibili.com/621504283">bilibili</a></li>
-          <li><a href="https://harrisonsplace.neocities.org/">harrison's place</a></li>
-        </div>
-      </Column>
-    </div>
-    <div className="blog-title-cat" style={{fontSize:7,fontWeight:'bold',fontFamily:'Courier New, Courier, monospace',marginTop:-60}}>
-      <pre>{'\n'.repeat(8)+String.raw`                        /\_/\
-                       ( o.o )
-                        > ^ <`}</pre>
-    </div>
+    }}/>}
   </>
 }
 function Article({post,user}){
-  if(!post)return <p>未找到文章。<a href="/?blog">返回目录</a></p>
+  if(!post)return <p>未找到文章。<a href="/blog/">返回目录</a></p>
   const body=post.body.replace(/^## 《(.+)》$/m,(line,title)=>title===post.title?'':line)
   return <>
     <link rel="stylesheet" href="/fonts/huiwen-mincho/result.css"/>
     <article className="post-content">
-      <h1>{post.title}</h1>
+      <div className="article-heading">
+        <h1>{post.title}</h1>
+        {user?.owner&&<EditLink href={'/editor/?edit='+post.slug} label="编辑文章"/>}
+      </div>
       <div className="log-date">{post.date}</div>
       {body.split(/^<div data-pannellum="(\/[\w/-]+\.jpe?g)"><\/div>\s*$/gim).map((part,i)=>
         i%2 ? <Panorama key={part+i} src={part}/> : <Markdown key={i} text={part}/>
@@ -177,25 +144,41 @@ function Article({post,user}){
     <Comments post={post} user={user}/>
   </>
 }
-function Reader({posts}){
+function Reader({post}){
   const [user,setUser]=useState(local?{owner:true,login:'qty'}:null)
-  const post=posts.find(p=>p.slug===slug)
   useEffect(()=>{
     if(!local)api('session').then(setUser).catch(()=>setUser(null))
-    if(location.hash==='#links')document.getElementById('links')?.scrollIntoView()
     if(post)document.title=post.title+" · qty's blog"
   },[])
   return <>
-    {createPortal(<Account user={user} post={post}/>,document.querySelector('#account'))}
-    <div className="content-section"><div className="content-text">
-      {params.has('removed')&&user?.owner&&!local&&<p>删除已提交，等待部署。</p>}
-      {slug?<Article post={post} user={user}/>:params.has('blog')?<><h1>blog</h1><PostList posts={posts}/></>:<Home posts={posts}/>}
-    </div></div>
+    <Account user={user}/>
+    {user?.owner&&pageHeading&&createPortal(
+      <EditLink href={'/editor/?page='+pageHeading.dataset.page} label="编辑页面"/>,pageHeading
+    )}
+    {slug&&createPortal(<div className="content-section"><div className="content-text">
+      <Article post={post} user={user}/>
+    </div></div>,main)}
+    {params.has('removed')&&user?.owner&&!local&&createPortal(
+      <p>删除已提交，等待部署。</p>,document.getElementById('notice')
+    )}
   </>
 }
 import {createPortal} from 'react-dom'
 import './site.js'
-const root=createRoot(document.getElementById('root'))
+const main=document.querySelector('.main-content')
+const pageHeading=!slug&&main.querySelector('[data-page]')
+const root=createRoot(document.getElementById('account'))
 if(params.has('edit')||params.has('new'))location.replace('/editor/'+location.search)
-else fetch('/posts.json').then(r=>r.json()).then(posts=>root.render(<Reader posts={posts}/>))
-  .catch(()=>root.render(<p>暂时无法加载文章，请刷新重试。</p>))
+else if(slug){
+  main.replaceChildren()
+  document.querySelector('.nav-link.active')?.classList.remove('active')
+  document.querySelector('.nav-link[aria-current]')?.removeAttribute('aria-current')
+  document.querySelector('.nav-link[href="/blog/"]')?.classList.add('active')
+  fetch('/posts.json').then(r=>r.json()).then(posts=>{
+    root.render(<Reader post={posts.find(p=>p.slug===slug)}/>)
+  }).catch(()=>{
+    main.textContent='暂时无法加载文章，请刷新重试。'
+    root.render(<Account/>)
+  })
+}else if(location.pathname==='/'&&params.has('blog'))location.replace('/blog/'+location.hash)
+else root.render(<Reader/>)

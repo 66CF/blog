@@ -1,0 +1,19 @@
+<div class="dual-columns">
+  <div class="column" id="posts">
+    <div class="sitelog-container">
+      <div class="sitelog-header"><div class="window-title">SITE LOG</div></div>
+      <div class="scrollable-content">{% include 'post-list.liquid' %}</div>
+    </div>
+  </div>
+  <div class="column" id="links">
+    <div class="sitelog-container">
+      <div class="sitelog-header"><div class="window-title">LINKS</div></div>
+      <div class="scrollable-content log-text">
+        {% for linkPage in pages %}{% if linkPage.slug == 'links' %}{{ linkPage.html }}{% endif %}{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+<pre class="blog-title-cat" aria-hidden="true">                        /\_/\
+                       ( o.o )
+                        &gt; ^ &lt;</pre>

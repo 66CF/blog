@@ -9,6 +9,8 @@ export default function (config) {
     'node_modules/@chinese-fonts/hwmct/LICENSE':'fonts/huiwen-mincho/LICENSE'
   })
   config.addWatchTarget('editor/')
+  config.addWatchTarget('content/pages/')
+  if(process.argv.includes('--serve'))config.addPassthroughCopy({'content/pages':'page-source'})
   config.on('eleventy.before', () => build({
     entryPoints: ['editor/app.jsx','editor/reader.jsx'], outdir: process.argv.includes('--serve')?'_local':'_site', bundle: true,
     format: 'esm', splitting: true, minify: true,

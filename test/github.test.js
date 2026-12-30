@@ -33,6 +33,8 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
     if(url.endsWith('access_token'))return Response.json({access_token:'test'})
     if(url.endsWith('/user'))return Response.json({login:'66CF',id})
+    if(url.endsWith('/contents/content/pages/02-blog.md?ref=main'))
+      return Response.json({sha:'page-version',content:Buffer.from('# blog\n').toString('base64')})
     if(url.endsWith('/new-post.md?ref=main'))return new Response(null,{status:404})
     if(url.endsWith('/graphql')){
       const {query,variables}=JSON.parse(opts.body)
@@ -51,6 +53,7 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
     }
     if(opts.method==='PUT'){
       sent=JSON.parse(opts.body)
+      if(sent.sha==='page-version')assert.equal(url,'https://api.github.com/repos/66CF/blog/contents/content/pages/02-blog.md')
       return Response.json({content:{sha:'next'},commit:{html_url:'test'}})
     }
     return Response.json({sha:'current',content:Buffer.from(md).toString('base64')})
@@ -72,6 +75,9 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal((await call('commit',{action:'delete'})).code,403)
   assert.equal((await call('commit',{slug:'../secret'})).code,400)
   assert.equal((await call('commit',{})).code,403)
+  const page={page:'02-blog',action:'update',sha:'page-version',body:'# blog\n\nintro'}
+  assert.equal((await call('session',null,{edit:'1',page:page.page})).code,403)
+  assert.equal((await call('commit',page)).code,403)
   id=72987740
   assert.equal((await call('commit',{sha:'old',body:'正文'})).code,409)
   assert.equal(sent,undefined)
@@ -87,6 +93,12 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal(created.meta.discussion,5)
   assert.equal((await call('commit',{action:'update',sha:'current',body:placeholder+'更新正文'})).code,200)
   assert.equal(Buffer.from(sent.content,'base64').toString(),parse(md).header+'更新正文\n')
+  assert.equal((await call('session',null,{edit:'1',page:page.page})).data.markdown,'# blog\n')
+  assert.equal((await call('commit',{...page,page:'../editor/baichuan'})).code,400)
+  for(const action of ['delete','create'])assert.equal((await call('commit',{...page,action})).code,400)
+  assert.equal((await call('commit',{...page,sha:'old'})).code,409)
+  assert.equal((await call('commit',page)).code,200)
+  assert.equal(Buffer.from(sent.content,'base64').toString(),page.body+'\n')
   await call('logout',{})
   assert.equal((await call('comments',{action:'comment',body:'留言'})).code,401)
   assert.equal((await call('session')).code,401)

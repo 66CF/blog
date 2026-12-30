@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ title }}</title>
+<title>{% if item and item.slug != 'home' %}{{ item.title | escape }} · {% endif %}{{ title }}</title>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="/preview/css/style.css">
 <link rel="stylesheet" href="/reader.css">
@@ -14,18 +14,17 @@
   <div class="sidebar">
     <nav class="nav-container">
       <ul class="nav-links">
-        <li class="nav-item"><a class="nav-link" href="/">home</a></li>
-        <li class="nav-item"><a class="nav-link" href="/?blog">blog</a></li>
-        <li class="nav-item"><a class="nav-link" href="https://github.com/66CF">about</a></li>
-        <li class="nav-item"><a class="nav-link" href="/#links">links</a></li>
-        <li class="nav-item" style="margin-top:50px;"><a class="nav-link" href="https://github.com/66CF?tab=repositories">projects</a></li>
+        {% for link in pages %}
+        <li class="nav-item"><a class="nav-link{% if page.url == link.url %} active{% endif %}" href="{{ link.url }}"{% if page.url == link.url %} aria-current="page"{% endif %}>{{ link.slug }}</a></li>
+        {% endfor %}
         <li class="nav-item" id="account"></li>
       </ul>
       <div id="theme-switch"></div>
     </nav>
   </div>
   <div class="content-container">
-    <main class="main-content" id="root"></main>
+    {% unless editor %}<div id="notice"></div>{% endunless %}
+    <main class="main-content"{% if editor %} id="root"{% endif %}>{{ content }}</main>
   </div>
   <div style="margin-left:100px; display: flex; align-items: flex-start; flex-direction: column; gap: 0px;  position: absolute; right:40px; top:40px;">
     <h1 class="blog-title" style="position: absolute; top:-20px; right:20px;">now listening</h1>

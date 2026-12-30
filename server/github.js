@@ -7,7 +7,7 @@ import {fail,createThread,discussion,guestToken} from './discussions.js'
 import {parse,serialize,slugPattern} from './posts.js'
 import {stripEmptyFrontmatter} from '../editor/post-body.js'
 const identity={name:'66CF',email:'72987740+66CF@users.noreply.github.com'}
-const base='/repos/66CF/blog/contents/editor/'
+const base='/repos/66CF/blog/contents/'
 const { GH_CLIENT_ID, GH_CLIENT_SECRET, SESSION_KEY } = process.env
 const key = Buffer.from(SESSION_KEY || '', 'hex')
 const random = () => randomBytes(32).toString('base64url')
@@ -78,7 +78,12 @@ export function endpoint(action) {
       const input=req.body||{}
       const slug=input.slug??req.query?.post??'baichuan'
       if(typeof slug!=='string'||!slugPattern.test(slug))fail(400,'无效文章地址')
-      const file=base+slug+'.md'
+      const page=action==='session'?req.query?.page:action==='commit'?input.page:undefined
+      if(page!==undefined){
+        if(typeof page!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(page))fail(400,'无效页面地址')
+        if(action==='commit'&&input.action!=='update')fail(400,'仅支持更新已有页面')
+      }
+      const file=base+(page?'content/pages/'+page:'editor/'+slug)+'.md'
       const listing=action==='comments'&&input.action==='list'
       if(!session&&!listing)fail(401,'请先登录')
       const token=session?.token||await guestToken()
@@ -98,11 +103,11 @@ export function endpoint(action) {
       }
       const current=await github(token,file+'?ref=main')
       const markdown=Buffer.from(current.content,'base64').toString()
-      const {meta,header}=parse(markdown)
+      const {meta,header}=page?{header:''}:parse(markdown)
       if(action==='comments')return res.json(await discussion(token,meta.discussion,input,owner))
       if(action==='session')return res.json({login:user.login,owner,markdown,sha:current.sha})
       const {sha}=input
-      if(sha!==current.sha)fail(409,'远端已更新，请导出草稿后刷新核对')
+      if(!sha||sha!==current.sha)fail(409,'远端已更新，请导出草稿后刷新核对')
       if(input.action==='delete'){
         const result=await github(token,file,{message:'删除文章 '+slug,branch:'main',sha},'DELETE')
         return res.json({url:result.commit.html_url})
@@ -110,7 +115,7 @@ export function endpoint(action) {
       if(typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>300000)fail(400,'请检查正文')
       const content=header+body.trimEnd()+'\n'
       if(content===markdown)fail(400,'正文没有变化')
-      const result=await github(token,file,{message:'更新文章 '+slug,branch:'main',sha,
+      const result=await github(token,file,{message:page?'更新页面 '+page:'更新文章 '+slug,branch:'main',sha,
         content:Buffer.from(content).toString('base64')})
       return res.json({sha:result.content.sha,url:result.commit.html_url,markdown:content})
     } catch(error) {

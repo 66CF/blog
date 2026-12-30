@@ -7,6 +7,20 @@
   font-family:"Huiwen-mincho","Songti SC",SimSun,serif;
   font-synthesis-weight:none;
 }
+.article-heading {display:flex;align-items:center;gap:6px}
+.article-heading h1 {min-width:0}
+.article-heading .edit-post {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:34px;
+  height:34px;
+  color:color-mix(in srgb,var(--text-color) 62%,var(--bg-color));
+  border-radius:6px;
+}
+.article-heading .edit-post:is(:hover,:focus-visible) {
+  color:var(--accent-color);
+}
 #comments button {font:inherit;color:var(--accent-color);background:none;border:0;text-decoration:underline;cursor:pointer}
 #comments button:disabled {color:var(--text-color);cursor:default;text-decoration:none}
 #comments textarea {resize:vertical}
@@ -132,3 +146,27 @@
 .emoticon-suggestions :is(span,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .emoticon-suggestions small {margin-left:auto;max-width:48%;color:var(--accent-color)}
 .emoticon-suggestions [role=status] {padding:8px}
+
+.nav-item:has(> a[href="/projects/"]) {margin-top:50px}
+.main-content section img {max-width:100%;height:auto}
+.page-home > p {font-size:14px;margin:10px 0 20px}
+.page-home > p:has(> img:only-child) {text-align:center;margin:0;font-size:inherit}
+.page-home > p > img:only-child {
+  width:70%;
+  aspect-ratio:540/304;
+  filter:hue-rotate(48deg) saturate(.7) brightness(2);
+}
+.page-home .blog-title-cat {font:bold 7px/1.6 'Courier New',monospace;margin-top:6px}
+.page-home #links ul {padding-left:1.5em}
+.page-links ul {margin:16px 0 0 1.5em;font-size:14px}
+.page-projects h3 img {vertical-align:middle}
+.page-projects p:has(> img) {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.page-about :is(p,ul,pre) {font:14px/1.9 'Consolas','Courier New',monospace}
+.page-about ul {list-style:none;padding-left:2.4ch}
+.page-about p {margin-top:24px}
+.page-about strong {color:var(--accent-color)}
+.page-about pre {margin-top:24px;line-height:1.25;color:var(--dark-color)}
+.page-about code {font:inherit}
+.dark-mode .page-about pre {color:#9daeb8}
+.page-about a {color:inherit;text-decoration-color:var(--accent-color);text-underline-offset:3px}
+.page-about a:hover {color:var(--accent-color)}

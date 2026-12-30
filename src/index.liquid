@@ -1,0 +1,19 @@
+---
+layout: site.liquid
+title: qty's blog
+entry: reader
+pagination:
+  data: pages
+  size: 1
+  alias: item
+permalink: "{{ item.url }}"
+---
+<section class="page-{{ item.slug }}">
+  <div class="article-heading" data-page="{{ item.file }}"><h1>{{ item.title | escape }}</h1></div>
+  {{ item.html }}
+  {% if item.slug == 'home' %}
+    {% include 'home.liquid' %}
+  {% elsif item.slug == 'blog' %}
+    {% include 'post-list.liquid' %}
+  {% endif %}
+</section>
