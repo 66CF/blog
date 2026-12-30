@@ -1,5 +1,5 @@
 import {load,dump,JSON_SCHEMA} from 'js-yaml'
-export const slugPattern=/^[a-z0-9][a-z0-9-]{0,63}$/
+export const slugPattern=/^[a-z0-9\u4e00-\u9fff][a-z0-9\u4e00-\u9fff-]{0,63}$/
 export function parse(markdown) {
   const head=markdown.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n(?:\r?\n)?/)
   if(!head)throw new Error('Invalid front matter')

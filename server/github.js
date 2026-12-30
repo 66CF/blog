@@ -72,7 +72,7 @@ export function endpoint(action) {
         if(!token) fail(401,'授权失败，请重新登录')
         await github(token,'/user')
         await cookie(res,'writer',{token},Math.min(expires_in||28800,28800))
-        return res.redirect(302,flow.post?'/?post='+flow.post:'/')
+        return res.redirect(302,flow.post?'/?post='+encodeURIComponent(flow.post):'/')
       }
       const session=await read(req,'writer')
       const input=req.body||{}
@@ -83,7 +83,7 @@ export function endpoint(action) {
         if(typeof page!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(page))fail(400,'无效页面地址')
         if(action==='commit'&&input.action!=='update')fail(400,'仅支持更新已有页面')
       }
-      const file=base+(page?'content/pages/'+page:'editor/'+slug)+'.md'
+      const file=base+(page?'content/pages/'+page:'editor/'+encodeURIComponent(slug))+'.md'
       const listing=action==='comments'&&input.action==='list'
       if(!session&&!listing)fail(401,'请先登录')
       const token=session?.token||await guestToken()
@@ -95,7 +95,7 @@ export function endpoint(action) {
       if(action==='commit'&&input.action==='create'){
         const {title}=input
         if(typeof title!=='string'||!title.trim()||title.length>160||typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>300000)fail(400,'请检查标题与正文')
-        try{await github(token,file+'?ref=main');fail(409,'文章地址已存在')}catch(e){if(e.status!==404)throw e}
+        try{await github(token,file+'?ref=main');fail(409,'文章地址已存在，请调整第一行标题')}catch(e){if(e.status!==404)throw e}
         const number=await createThread(token,slug,title.trim())
         const markdown=serialize({title:title.trim(),date:new Date().toISOString().slice(0,10),discussion:number},body)
         const result=await github(token,file,{message:'新增文章 '+slug,branch:'main',content:Buffer.from(markdown).toString('base64')})

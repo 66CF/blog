@@ -26,14 +26,13 @@ body :is(.mdxeditor, .mdxeditor-popup-container) {
   --accentText: var(--accent-color);
   --accentTextContrast: var(--text-color);
 }
-.editor-actions,.post-fields {
+.editor-actions {
   display:flex;
   align-items:center;
   flex-wrap:wrap;
   gap:15px;
   margin-bottom:15px;
 }
-.post-fields label {flex:1 1 180px}
 .editor-actions button {
   border:none;
   background:transparent;

@@ -19,6 +19,7 @@ import {useCellValue,useCellValues} from '@mdxeditor/gurx'
 import {$getSelection,$isRangeSelection,$isTextNode,HISTORY_PUSH_TAG} from 'lexical'
 import {EmoticonSuggestions} from './emoticons.jsx'
 import {emoticonMatch} from './emoticons.js'
+import {newPostFields} from './new-post.js'
 import {stripEmptyFrontmatter} from './post-body.js'
 
 function EditorEmoticons(){
@@ -100,8 +101,7 @@ const makePlugins = (original,page) => [
 function App({session,notice,committed}){
   const {page}=session
   const creating=!session.sha
-  const [slug,setSlug]=useState(session.slug||'')
-  const [title,setTitle]=useState('')
+  const slug=session.slug
   async function remove(){
     if(!confirm('从 main 删除这篇文章？Git 历史和讨论会保留。'))return
     setBusy(true)
@@ -117,15 +117,19 @@ function App({session,notice,committed}){
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(notice)
   async function commit(){
-    const body=editor.current.getMarkdown()
-    if(creating&&(!title.trim()||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)))return setError('请填写标题及文章地址（小写英文、数字、连字符）')
+    const markdown=editor.current.getMarkdown()
+    const fields=creating?newPostFields(markdown):{slug,page,body:markdown}
+    if(creating){
+      if(!fields.slug||fields.title.length>160)return setError('第一行请写标题，含中文、英文或数字，最多 160 个字符。')
+      if(!fields.body.trim())return setError('请在标题下方写正文。')
+    }
     if(!window.confirm('将'+(page?'页面':'文章')+'公开提交到 66CF/blog 并触发部署？'))return
     setBusy(true)
     try{
-      const result=await api('commit',{action:creating?'create':'update',title,slug:page?undefined:slug,page,body,sha:session.sha})
+      const result=await api('commit',{action:creating?'create':'update',...fields,sha:session.sha})
       try {localStorage.removeItem(key)} catch {}
-      if(!page)history.replaceState(null,'','/editor/?edit='+slug)
-      committed({...session,slug,...result})
+      if(!page)history.replaceState(null,'','/editor/?edit='+encodeURIComponent(fields.slug))
+      committed({...session,slug:fields.slug,...result})
     }catch(e){setError(e.message);setBusy(false)}
   }
   async function logout(){
@@ -139,9 +143,10 @@ function App({session,notice,committed}){
     catch { setStatus('无法保存，请导出') }
   }
   function download(){
+    const markdown=editor.current.getMarkdown()
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([meta,editor.current.getMarkdown(),'\n'],{type:'text/markdown'}))
-    a.download=(page||slug||'draft')+'.md'
+    a.href=URL.createObjectURL(new Blob([meta,markdown,'\n'],{type:'text/markdown'}))
+    a.download=(page||slug||newPostFields(markdown).slug||'draft')+'.md'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),10000)
   }
@@ -164,9 +169,8 @@ function App({session,notice,committed}){
       {error && <p role="alert">{error} <a href="/api/login">重新登录</a></p>}
       {session?.url && <p><a href={session.url} target="_blank" rel="noreferrer">已提交到 GitHub ↗</a> · 等待部署</p>}
       {page&&['home','blog'].includes(page.replace(/^\d+-/,''))&&<p>文章列表在构建时自动生成，无需手动维护。</p>}
-      {creating&&<p className="post-fields"><label>标题 <input className="search-input" maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label> <label>文章地址 <input className="search-input" placeholder="my-first-post" value={slug} onChange={e=>setSlug(e.target.value)}/></label></p>}
       <div inert={busy}>
-      <MDXEditor toMarkdownOptions={markdownOptions} contentEditableClassName="content-text post-content" ref={editor} markdown={initial} onChange={save} plugins={plugins}/>
+      <MDXEditor placeholder={creating?'第一行写标题，下一行开始正文':''} toMarkdownOptions={markdownOptions} contentEditableClassName="content-text post-content" ref={editor} markdown={initial} onChange={save} plugins={plugins}/>
     </div>
   </>
 }
