@@ -93,6 +93,7 @@ export function endpoint(action) {
       if(action!=='comments'&&!owner)fail(403,'仅限博客作者操作')
       const body=action==='commit'&&typeof input.body==='string'?stripEmptyFrontmatter(input.body):input.body
       if(action==='commit'&&input.action==='create'){
+        if(!input.slug)fail(400,'请填写文章地址')
         const {title}=input
         if(typeof title!=='string'||!title.trim()||title.length>160||typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>300000)fail(400,'请检查标题与正文')
         try{await github(token,file+'?ref=main');fail(409,'文章地址已存在，请调整第一行标题')}catch(e){if(e.status!==404)throw e}

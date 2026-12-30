@@ -33,6 +33,17 @@ body :is(.mdxeditor, .mdxeditor-popup-container) {
   gap:15px;
   margin-bottom:15px;
 }
+.post-address {display:flex;align-items:center;flex:1 1 180px;min-width:0}
+.post-address input {
+  flex:1;
+  min-width:0;
+  font:inherit;
+  color:var(--accent-color);
+  background:transparent;
+  border:none;
+  border-bottom:1px solid var(--border-color);
+  padding:6px 2px;
+}
 .editor-actions button {
   border:none;
   background:transparent;

@@ -16,19 +16,14 @@ test('remove only the empty MDXEditor header at the start of a draft',()=>{
   }
 })
 
-test('new drafts derive the title and address only from the first line',()=>{
-  const expected={title:'上海 GitHub，2026！',slug:'shang-hai-github-2026',body:'正文\n\n## 第二节'}
+test('new drafts take the first line as title and keep the manual address',()=>{
+  const expected={title:'上海 GitHub，2026！',slug:'manual-address',body:'正文\n\n## 第二节'}
   for(const prefix of ['','# ','## ','\\# ',placeholder+'# ']){
-    assert.deepEqual(newPostFields(prefix+expected.title+'\r\n\r\n正文\r\n\r\n## 第二节'),expected)
+    assert.deepEqual(newPostFields(prefix+expected.title+'\r\n\r\n正文\r\n\r\n## 第二节',expected.slug),expected)
   }
   assert.equal(newPostFields('# C#\n    code').title,'C#')
   assert.equal(newPostFields('# C#\n    code').body,'    code')
-  assert.equal(newPostFields('# !!!\n正文').slug,'')
   assert.equal(newPostFields('# 只有标题').body,'')
-  assert.equal(newPostFields('# 我的第一篇文章').slug,'wo-de-di-yi-pian-wen-zhang')
-  assert.equal(newPostFields('# 重庆旅行2026').slug,'chong-qing-lv-xing-2026')
-  assert.equal(newPostFields('# Hello World').slug,'hello-world')
-  assert.match(newPostFields('中'.repeat(100)).slug,/^[a-z-]{1,63}[a-z]$/)
   assert.equal(slugPattern.test(expected.slug),true)
   assert.equal(slugPattern.test('../上海'),false)
 })
@@ -53,7 +48,7 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
     if(url.endsWith('/user'))return Response.json({login:'66CF',id})
     if(url.endsWith('/contents/content/pages/02-blog.md?ref=main'))
       return Response.json({sha:'page-version',content:Buffer.from('# blog\n').toString('base64')})
-    if(url.endsWith('/editor/shang-hai-github.md?ref=main'))return new Response(null,{status:404})
+    if(url.endsWith('/editor/manual-address.md?ref=main'))return new Response(null,{status:404})
     if(url.endsWith('/new-post.md?ref=main'))return new Response(null,{status:404})
     if(url.endsWith('/graphql')){
       const {query,variables}=JSON.parse(opts.body)
@@ -103,13 +98,14 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal((await call('commit',{sha:'current',body:'正文'})).data.sha,'next')
   assert.equal(Buffer.from(sent.content,'base64').toString(),md.split('---\n\n')[0]+'---\n\n正文\n')
   assert.equal(sent.author.email,'72987740+66CF@users.noreply.github.com')
-  const draft=newPostFields('# 上海 GitHub\n\n第一段')
+  const draft=newPostFields('# 上海 GitHub\n\n第一段','manual-address')
+  assert.equal((await call('commit',{action:'create',...draft,slug:undefined})).code,400)
   const published=await call('commit',{action:'create',...draft})
   assert.equal(published.code,200)
   const article=parse(published.data.markdown)
   assert.equal(article.meta.title,'上海 GitHub')
   assert.equal(article.body,'第一段')
-  assert.equal((await call('commit',{action:'create',...newPostFields('# baichuan\n正文')})).code,409)
+  assert.equal((await call('commit',{action:'create',...newPostFields('# 另一个标题\n正文','baichuan')})).code,409)
   const create={action:'create',slug:'new-post',title:'文章'}
   assert.equal((await call('commit',{...create,body:placeholder})).code,400)
   assert.equal((await call('commit',{...create,body:placeholder+'新正文'})).code,200)

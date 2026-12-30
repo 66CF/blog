@@ -12,7 +12,7 @@ Node.js 24，运行 npm ci，再运行 npm run dev。运行 node --test 检查�
 
 在文章富文本编辑器、评论或回复中输入 `:` 或 `：`，接着输入表情名或表情包名来搜索 [thun888/emoticons](https://github.com/thun888/emoticons)。用上下键选择，回车或 Tab 插入，也可直接点击。按 Esc 关闭。首次打开时从上游读取 Artalk 列表，选中的表情以 Markdown 图片保存，图片由上游托管。
 
-文章文件位于 editor 目录，新建时首行写标题（可用 `# 标题`），从下一行开始写正文。地址自动将中文转为无声调拼音（ü 写作 v），保留英文和数字，统一小写，用连字符分隔，最多 64 个字符。例如 `# 我的第一篇文章` 对应 `wo-de-di-yi-pian-wen-zhang`。YAML 文件头包含 title、date 和 discussion（仓库讨论编号）。网页新建时自动创建 Discussion，本地新增时需要手动关联讨论。
+文章文件位于 editor 目录，新建时首行写标题（可用 `# 标题`），从下一行开始写正文。在顶部手动填写文章地址，可用小写英文、数字和连字符，最多 64 个字符，不能以连字符开头。修改标题不会改变地址。YAML 文件头包含 title、date 和 discussion（仓库讨论编号）。网页新建时自动创建 Discussion，本地新增时需要手动关联讨论。
 
 ## 部署
 

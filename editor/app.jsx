@@ -113,21 +113,35 @@ function App({session,notice,committed}){
   const {original,meta}=page?{meta:'',original:session.markdown}:creating?{meta:'',original:''}:split(session.markdown)
   const key=page?'qty:page:'+page+':'+session.sha:local?'qty:preview:editor:'+(session.slug||'new'):creating?'qty:new':'qty:'+slug+':'+session.sha
   const [initial]=useState(()=>draft(key,original))
+  const addressKey=key+':address'
+  const [address,setAddress]=useState(()=>{
+    if(creating)try{return localStorage.getItem(addressKey)||''}catch{}
+    return ''
+  })
+  function changeAddress(value){
+    setAddress(value)
+    try{
+      if(value)localStorage.setItem(addressKey,value)
+      else localStorage.removeItem(addressKey)
+    }catch{setStatus('Save failed. Export your draft.')}
+  }
   const [plugins]=useState(()=>makePlugins(original,page))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(notice)
   async function commit(){
     const markdown=editor.current.getMarkdown()
-    const fields=creating?newPostFields(markdown):{slug,page,body:markdown}
+    const fields=creating?newPostFields(markdown,address):{slug,page,body:markdown}
     if(creating){
-      if(!fields.slug||fields.title.length>160)return setError('第一行请写标题，含中文、英文或数字，最多 160 个字符。')
+      if(!fields.title||fields.title.length>160)return setError('第一行请写标题，最多 160 个字符。')
+      if(!address)return setError('请填写文章地址。')
+      if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(fields.slug))return setError('文章地址请使用小写英文、数字和连字符，不能以连字符开头。')
       if(!fields.body.trim())return setError('请在标题下方写正文。')
     }
     if(!window.confirm('将'+(page?'页面':'文章')+'公开提交到 66CF/blog 并触发部署？'))return
     setBusy(true)
     try{
       const result=await api('commit',{action:creating?'create':'update',...fields,sha:session.sha})
-      try {localStorage.removeItem(key)} catch {}
+      try {localStorage.removeItem(key);if(creating)localStorage.removeItem(addressKey)} catch {}
       if(!page)history.replaceState(null,'','/editor/?edit='+encodeURIComponent(fields.slug))
       committed({...session,slug:fields.slug,...result})
     }catch(e){setError(e.message);setBusy(false)}
@@ -136,17 +150,17 @@ function App({session,notice,committed}){
     try {await api('logout',{});location.reload()}catch(e){setError(e.message)}
   }
   const editor = useRef(null)
-  const [status,setStatus] = useState(initial===original?'本地草稿':'已从本机恢复')
+  const [status,setStatus] = useState(initial===original?'':'Draft restored')
   function save(text,initialNormalize){
     if(initialNormalize) return
-    try { localStorage.setItem(key,text); setStatus('已保存到本机') }
-    catch { setStatus('无法保存，请导出') }
+    try { localStorage.setItem(key,text); setStatus(creating?'':'Saved locally') }
+    catch { setStatus('Save failed. Export your draft.') }
   }
   function download(){
     const markdown=editor.current.getMarkdown()
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([meta,markdown,'\n'],{type:'text/markdown'}))
-    a.download=(page||slug||newPostFields(markdown).slug||'draft')+'.md'
+    a.download=(page||slug||address||'draft')+'.md'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),10000)
   }
@@ -159,13 +173,18 @@ function App({session,notice,committed}){
     </>,document.querySelector('#account'))}
     <header className="editor-actions">
       {page&&<span>{page}.md</span>}
-      <span className="window-title" role="status">{status}</span>
-      <button onClick={download}>导出 .md</button>
+      {creating?<label className="post-address">
+        /?post=<input aria-label="Post address" placeholder="my-first-post" spellCheck={false}
+          autoCapitalize="none" maxLength={64} disabled={busy} value={address} required
+          onChange={e=>changeAddress(e.target.value.toLowerCase())}/>
+      </label>:<span className="window-title" role="status">{status}</span>}
+      <button onClick={download}>Export .md</button>
       {!local&&<>
-        {!page&&!creating&&<button disabled={busy} onClick={remove}>删除文章</button>}
-        <button disabled={busy} onClick={commit}>{busy?'提交中…':'提交到 GitHub'}</button>
+        {!page&&!creating&&<button disabled={busy} onClick={remove}>Delete post</button>}
+        <button disabled={busy} onClick={commit}>{busy?'Committing…':'Commit to GitHub'}</button>
       </>}
     </header>
+      {creating&&status&&<p role="status">{status}</p>}
       {error && <p role="alert">{error} <a href="/api/login">重新登录</a></p>}
       {session?.url && <p><a href={session.url} target="_blank" rel="noreferrer">已提交到 GitHub ↗</a> · 等待部署</p>}
       {page&&['home','blog'].includes(page.replace(/^\d+-/,''))&&<p>文章列表在构建时自动生成，无需手动维护。</p>}
