@@ -175,7 +175,14 @@ else if(slug){
   document.querySelector('.nav-link[aria-current]')?.removeAttribute('aria-current')
   document.querySelector('.nav-link[href="/blog/"]')?.classList.add('active')
   fetch('/posts.json').then(r=>r.json()).then(posts=>{
-    root.render(<Reader post={posts.find(p=>p.slug===slug)}/>)
+    const post=posts.find(p=>p.slug===slug)
+    const target=!post&&posts.find(p=>p.aliases?.includes(slug))
+    if(target){
+      const url=new URL(location.href)
+      url.searchParams.set('post',target.slug)
+      return location.replace(url)
+    }
+    root.render(<Reader post={post}/>)
   }).catch(()=>{
     main.textContent='暂时无法加载文章，请刷新重试。'
     root.render(<Account/>)

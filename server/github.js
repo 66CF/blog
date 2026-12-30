@@ -5,6 +5,7 @@ const origin = 'https://www.qty.lat'
 const callback = origin + '/api/callback'
 import {fail,createThread,discussion,guestToken} from './discussions.js'
 import {parse,serialize,slugPattern} from './posts.js'
+import {readRedirects,renamePost} from './rename.js'
 import {stripEmptyFrontmatter} from '../editor/post-body.js'
 const identity={name:'66CF',email:'72987740+66CF@users.noreply.github.com'}
 const base='/repos/66CF/blog/contents/'
@@ -27,10 +28,11 @@ async function read(req,name) {
   } catch { return null }
 }
 async function github(token,path,body,method=body?'PUT':'GET') {
+  const credit=method==='PUT'||method==='DELETE'||path.endsWith('/git/commits')
   const response = await fetch('https://api.github.com'+path,{
     method,
     headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
-    body:body && JSON.stringify({...body,author:identity,committer:identity}),signal:AbortSignal.timeout(9000),redirect:'error'
+    body:body && JSON.stringify(credit?{...body,author:identity,committer:identity}:body),signal:AbortSignal.timeout(9000),redirect:'error'
   })
   if(response.status===401) fail(401,'登录已过期，请重新登录')
   if(response.status===404)fail(404,'找不到文章')
@@ -91,12 +93,17 @@ export function endpoint(action) {
       const owner=user?.id===72987740
       if(action==='session'&&!req.query?.edit)return res.json({login:user.login,owner})
       if(action!=='comments'&&!owner)fail(403,'仅限博客作者操作')
+      const request=(...args)=>github(token,...args)
+      const {nextSlug}=input
+      if(nextSlug!==undefined&&(action!=='commit'||input.action!=='update'||page||!input.slug||
+        typeof nextSlug!=='string'||!slugPattern.test(nextSlug)))fail(400,'无效文章地址')
       const body=action==='commit'&&typeof input.body==='string'?stripEmptyFrontmatter(input.body):input.body
       if(action==='commit'&&input.action==='create'){
         if(!input.slug)fail(400,'请填写文章地址')
         const {title}=input
         if(typeof title!=='string'||!title.trim()||title.length>160||typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>300000)fail(400,'请检查标题与正文')
-        try{await github(token,file+'?ref=main');fail(409,'文章地址已存在，请调整第一行标题')}catch(e){if(e.status!==404)throw e}
+        try{await github(token,file+'?ref=main');fail(409,'文章地址已存在，请换一个地址')}catch(e){if(e.status!==404)throw e}
+        if((await readRedirects(request)).has(slug))fail(409,'此地址已用于旧文章跳转')
         const number=await createThread(token,slug,title.trim())
         const markdown=serialize({title:title.trim(),date:new Date().toISOString().slice(0,10),discussion:number},body)
         const result=await github(token,file,{message:'新增文章 '+slug,branch:'main',content:Buffer.from(markdown).toString('base64')})
@@ -115,6 +122,9 @@ export function endpoint(action) {
       }
       if(typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>300000)fail(400,'请检查正文')
       const content=header+body.trimEnd()+'\n'
+      if(nextSlug&&nextSlug!==slug){
+        return res.json(await renamePost(request,{slug,nextSlug,sha,discussion:meta.discussion,markdown:content}))
+      }
       if(content===markdown)fail(400,'正文没有变化')
       const result=await github(token,file,{message:page?'更新页面 '+page:'更新文章 '+slug,branch:'main',sha,
         content:Buffer.from(content).toString('base64')})

@@ -42,13 +42,51 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
     return res
   }
   let id=72987740, sent
+  let aliases={former:2}, currentSlug='baichuan', articleText, pending, conflict=false
   const md=readFileSync('editor/baichuan.md','utf8')
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
     if(url.endsWith('access_token'))return Response.json({access_token:'test'})
     if(url.endsWith('/user'))return Response.json({login:'66CF',id})
+    if(url.includes('/contents/editor/redirects.json?ref='))
+      return Response.json({content:Buffer.from(JSON.stringify(aliases)).toString('base64')})
+    if(url.endsWith('/commits/main'))return Response.json({sha:'head',commit:{tree:{sha:'base'}}})
+    if(url.endsWith('.md?ref=head')){
+      if(url.endsWith('/'+currentSlug+'.md?ref=head')||url.endsWith('/memory.md?ref=head'))
+        return Response.json({sha:'current'})
+      return new Response(null,{status:404})
+    }
+    if(url.endsWith('/git/blobs')){
+      articleText=JSON.parse(opts.body).content
+      return Response.json({sha:'new-blob'})
+    }
+    if(url.endsWith('/git/trees')){
+      const {base_tree,tree}=JSON.parse(opts.body)
+      assert.equal(base_tree,'base')
+      assert.equal(tree[0].path,'editor/'+currentSlug+'.md')
+      assert.equal(tree[0].sha,null)
+      assert.equal(tree[1].sha,'new-blob')
+      assert.equal(tree[2].path,'editor/redirects.json')
+      pending={slug:tree[1].path.slice(7,-3),aliases:JSON.parse(tree[2].content)}
+      return Response.json({sha:'new-tree'})
+    }
+    if(url.endsWith('/git/commits')){
+      const commit=JSON.parse(opts.body)
+      assert.deepEqual(commit.parents,['head'])
+      assert.equal(commit.tree,'new-tree')
+      return Response.json({sha:'new-commit',html_url:'test'})
+    }
+    if(url.endsWith('/git/refs/heads/main')){
+      assert.equal(opts.method,'PATCH')
+      assert.deepEqual(JSON.parse(opts.body),{sha:'new-commit',force:false})
+      if(conflict)return new Response(null,{status:422})
+      currentSlug=pending.slug
+      aliases=pending.aliases
+      return Response.json({})
+    }
     if(url.endsWith('/contents/content/pages/02-blog.md?ref=main'))
       return Response.json({sha:'page-version',content:Buffer.from('# blog\n').toString('base64')})
     if(url.endsWith('/editor/manual-address.md?ref=main'))return new Response(null,{status:404})
+    if(url.endsWith('/former.md?ref=main'))return new Response(null,{status:404})
     if(url.endsWith('/new-post.md?ref=main'))return new Response(null,{status:404})
     if(url.endsWith('/graphql')){
       const {query,variables}=JSON.parse(opts.body)
@@ -89,11 +127,16 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal((await call('commit',{action:'delete'})).code,403)
   assert.equal((await call('commit',{slug:'../secret'})).code,400)
   assert.equal((await call('commit',{})).code,403)
+  const rename={action:'update',slug:'baichuan',nextSlug:'poem',sha:'current',body:'正文'}
+  assert.equal((await call('commit',rename)).code,403)
   const page={page:'02-blog',action:'update',sha:'page-version',body:'# blog\n\nintro'}
   assert.equal((await call('session',null,{edit:'1',page:page.page})).code,403)
   assert.equal((await call('commit',page)).code,403)
   id=72987740
   assert.equal((await call('commit',{sha:'old',body:'正文'})).code,409)
+  assert.equal((await call('commit',{...rename,nextSlug:'../invalid'})).code,400)
+  assert.equal((await call('commit',{...rename,sha:'old'})).code,409)
+  assert.equal((await call('commit',{action:'create',slug:'former',body:'正文',title:'重名'})).code,409)
   assert.equal(sent,undefined)
   assert.equal((await call('commit',{sha:'current',body:'正文'})).data.sha,'next')
   assert.equal(Buffer.from(sent.content,'base64').toString(),md.split('---\n\n')[0]+'---\n\n正文\n')
@@ -121,6 +164,26 @@ test('OAuth, owner guard, version check and Markdown write',async t=>{
   assert.equal((await call('commit',{...page,sha:'old'})).code,409)
   assert.equal((await call('commit',page)).code,200)
   assert.equal(Buffer.from(sent.content,'base64').toString(),page.body+'\n')
+  await t.test('rename preserves metadata and redirects through repeated moves',async ()=>{
+    for(const nextSlug of ['memory','former']){
+      assert.equal((await call('commit',{...rename,nextSlug})).code,409)
+    }
+    assert.equal(pending,undefined)
+    conflict=true
+    assert.equal((await call('commit',rename)).code,409)
+    assert.equal(currentSlug,'baichuan')
+    conflict=false
+    const moved=await call('commit',{...rename,body:parse(md).body})
+    assert.equal(moved.code,200)
+    assert.equal(moved.data.sha,'new-blob')
+    assert.equal(moved.data.slug,'poem')
+    assert.deepEqual(parse(articleText),parse(md))
+    assert.equal((await call('commit',{...rename,slug:'poem',nextSlug:'notes'})).code,200)
+    assert.equal(parse(articleText).body,'正文')
+    assert.deepEqual(aliases,{former:2,baichuan:1,poem:1})
+    assert.equal((await call('commit',{...rename,slug:'notes',nextSlug:'baichuan'})).code,200)
+    assert.deepEqual(aliases,{former:2,notes:1,poem:1})
+  })
   await call('logout',{})
   assert.equal((await call('comments',{action:'comment',body:'留言'})).code,401)
   assert.equal((await call('session')).code,401)

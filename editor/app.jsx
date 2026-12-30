@@ -115,8 +115,8 @@ function App({session,notice,committed}){
   const [initial]=useState(()=>draft(key,original))
   const addressKey=key+':address'
   const [address,setAddress]=useState(()=>{
-    if(creating)try{return localStorage.getItem(addressKey)||''}catch{}
-    return ''
+    if(!page)try{return localStorage.getItem(addressKey)??slug??''}catch{}
+    return slug||''
   })
   function changeAddress(value){
     setAddress(value)
@@ -125,6 +125,7 @@ function App({session,notice,committed}){
       else localStorage.removeItem(addressKey)
     }catch{setStatus('Save failed. Export your draft.')}
   }
+  const changed=useRef(initial!==original)
   const [plugins]=useState(()=>makePlugins(original,page))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(notice)
@@ -133,16 +134,23 @@ function App({session,notice,committed}){
     const fields=creating?newPostFields(markdown,address):{slug,page,body:markdown}
     if(creating){
       if(!fields.title||fields.title.length>160)return setError('第一行请写标题，最多 160 个字符。')
-      if(!address)return setError('请填写文章地址。')
-      if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(fields.slug))return setError('文章地址请使用小写英文、数字和连字符，不能以连字符开头。')
       if(!fields.body.trim())return setError('请在标题下方写正文。')
     }
-    if(!window.confirm('将'+(page?'页面':'文章')+'公开提交到 66CF/blog 并触发部署？'))return
+    if(!page&&address!==slug){
+      if(!address)return setError('请填写文章地址。')
+      if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(address))return setError('文章地址请使用小写英文、数字和连字符，不能以连字符开头。')
+      if(!creating){
+        fields.nextSlug=address
+        if(!changed.current)fields.body=original
+      }
+    }
+    const message=fields.nextSlug?'将文章地址从 '+slug+' 改为 '+address+' 并提交到 GitHub？旧地址会自动跳转。':'将'+(page?'页面':'文章')+'公开提交到 66CF/blog 并触发部署？'
+    if(!window.confirm(message))return
     setBusy(true)
     try{
       const result=await api('commit',{action:creating?'create':'update',...fields,sha:session.sha})
-      try {localStorage.removeItem(key);if(creating)localStorage.removeItem(addressKey)} catch {}
-      if(!page)history.replaceState(null,'','/editor/?edit='+encodeURIComponent(fields.slug))
+      try {localStorage.removeItem(key);localStorage.removeItem(addressKey)} catch {}
+      if(!page)history.replaceState(null,'','/editor/?edit='+encodeURIComponent(result.slug||fields.slug))
       committed({...session,slug:fields.slug,...result})
     }catch(e){setError(e.message);setBusy(false)}
   }
@@ -153,14 +161,15 @@ function App({session,notice,committed}){
   const [status,setStatus] = useState(initial===original?'':'Draft restored')
   function save(text,initialNormalize){
     if(initialNormalize) return
-    try { localStorage.setItem(key,text); setStatus(creating?'':'Saved locally') }
+    changed.current=true
+    try { localStorage.setItem(key,text); setStatus(page?'Saved locally':'') }
     catch { setStatus('Save failed. Export your draft.') }
   }
   function download(){
     const markdown=editor.current.getMarkdown()
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([meta,markdown,'\n'],{type:'text/markdown'}))
-    a.download=(page||slug||address||'draft')+'.md'
+    a.download=(page||address||slug||'draft')+'.md'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),10000)
   }
@@ -173,7 +182,7 @@ function App({session,notice,committed}){
     </>,document.querySelector('#account'))}
     <header className="editor-actions">
       {page&&<span>{page}.md</span>}
-      {creating?<label className="post-address">
+      {!page?<label className="post-address">
         /?post=<input aria-label="Post address" placeholder="my-first-post" spellCheck={false}
           autoCapitalize="none" maxLength={64} disabled={busy} value={address} required
           onChange={e=>changeAddress(e.target.value.toLowerCase())}/>
@@ -184,7 +193,7 @@ function App({session,notice,committed}){
         <button disabled={busy} onClick={commit}>{busy?'Committing…':'Commit to GitHub'}</button>
       </>}
     </header>
-      {creating&&status&&<p role="status">{status}</p>}
+      {!page&&status&&<p role="status">{status}</p>}
       {error && <p role="alert">{error} <a href="/api/login">重新登录</a></p>}
       {session?.url && <p><a href={session.url} target="_blank" rel="noreferrer">已提交到 GitHub ↗</a> · 等待部署</p>}
       {page&&['home','blog'].includes(page.replace(/^\d+-/,''))&&<p>文章列表在构建时自动生成，无需手动维护。</p>}
@@ -195,7 +204,7 @@ function App({session,notice,committed}){
 }
 const root=createRoot(document.querySelector('#root'))
 function render(session,notice=''){
-  root.render(<App key={session?.sha || 'local'} session={session} notice={notice} committed={render}/>)
+  root.render(<App key={(session.slug||session.page||'new')+':'+(session.sha||'local')} session={session} notice={notice} committed={render}/>)
 }
 async function start(){
   const params=new URLSearchParams(location.search)
